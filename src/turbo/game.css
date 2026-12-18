@@ -366,7 +366,8 @@
 }
 /* Desktop app only (?desktop): quit link and build version. */
 #turbo #quit {
-  margin-left: 2em;
+  display: inline-block;
+  margin-top: 1vh;
 }
 #turbo #windowmode {
   display: block;

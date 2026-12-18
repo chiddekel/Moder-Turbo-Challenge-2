@@ -102,7 +102,7 @@ export function turbo() {
  <input id="room" placeholder="Pokój LAN (opcjonalny)" pattern="[a-zA-Z0-9_\\-]{4,32}" title="4–32 znaki, litery łacińskie, cyfry, _ lub -">
  ${desktop ? '<input id="host" placeholder="IP hosta LAN (puste = ten PC)" maxlength="64" spellcheck="false">' : ''}
  <button>Start　→</button><p id="preview"></p></form>
- <a href="?strada">Jazda swobodna · Passo Sera</a>${desktop ? '<a href="#" id="quit">Wyjdź z gry</a><label id="windowmode"><input type="checkbox" id="fullscreen"> Pełny ekran (F11)</label><label id="promode" hidden>Pro: rozdzielczość monitora w pełnym ekranie <select id="mode"></select></label><small id="version"></small>' : ''}</article></section>`
+ ${desktop ? '<a href="#" id="quit">Wyjdź z gry</a><label id="windowmode"><input type="checkbox" id="fullscreen"> Pełny ekran (F11)</label><label id="promode" hidden>Pro: rozdzielczość monitora w pełnym ekranie <select id="mode"></select></label><small id="version"></small>' : ''}</article></section>`
   const $ = (s) => document.querySelector('#turbo ' + s),
     panel = $('article'),
     form = $('form'),
