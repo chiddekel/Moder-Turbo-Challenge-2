@@ -10,13 +10,17 @@ W zaufanej sieci lokalnej po `npm run build` uruchom na pierwszym komputerze w o
 
 ## Obraz
 
-Gra renderuje obraz 320×240 (przy dwóch graczach 320×120 na widok) i powiększa go bez wygładzania. Kampania używa profilu Low ze Strady (krótszy zasięg lasu i drogi, mniejsze mapy), którego różnic nie widać w tej rozdzielczości. Kolor jest 15-bitowy z ditheringiem 4×4, a zasięg widzenia kończy płaska mgła w kolorze etapu. Modele, oświetlenie i trasa pochodzą bez zmian ze Strady. Tryb `?strada` (Passo Sera) zachowuje pełną rozdzielczość.
+Gra renderuje obraz 512×384 (przy dwóch graczach 512×192 na widok) i powiększa go bez wygładzania. Kampania używa profilu Low ze Strady (krótszy zasięg lasu i drogi, mniejsze mapy), którego różnic nie widać w tej rozdzielczości. Kolor jest 15-bitowy z ditheringiem 4×4, a zasięg widzenia kończy płaska mgła w kolorze etapu. Modele, oświetlenie i trasa pochodzą bez zmian ze Strady. Tryb `?strada` (Passo Sera) zachowuje pełną rozdzielczość.
 
 Kamera arcade (`chase` w `src/turbo/view.js`) wisi 15 m za autem na wysokości 2,45 m z wąskim kątem widzenia (30°), więc nadwozie wygląda zwarto. Prowadzi ją droga, a obrót auta przejmuje w 65%, dlatego w poślizgu widać tylko fragment boku. Auto stoi przy dolnej krawędzi, horyzont leży około 65% wysokości. Zmiana pasa przesuwa auto w kadrze.
 
 ## Kineskop
 
-`src/turbo/crt.js` przenosi fizykę CRT z Apex.html bez zmian stałych. Wiązka przebiega 960 próbek w 1200 taktach na linię, z przeplotem dwóch półobrazów i 120 półobrazami na sekundę. Plamka jest gaussowska i rośnie z prądem wiązki. Luminofor gaśnie do 10% w 4 ms, a 6% światła tworzy powidok o czasie 60 ms. Na wierzchu leży maska szczelinowa w pikselach urządzenia. Obraz nie jest rozmywany. Kineskop ma 240 linii. Jedna instancja działa przez całą sesję: od ekranu ładowania, przez menu, do wyścigu. Wersja przenośna uruchamia go małym skryptem przed rozpakowaniem gry. Menu i HUD leżą nad obrazem kineskopu, pod maską. Klawisz C go wyłącza.
+`src/turbo/crt.js` to kineskop wzorowany na monitorze PVM zasilanym sygnałem RGB przez skaler w trybie „PVM + soft filter”. Ma 384 linie z ciemnymi przerwami, plamkę wiązki rozszerzającą się z jasnością, miękkość wzdłuż linii i drobną maskę z pionowych pasków RGB. Cały kineskop to jeden shader WebGL2 rysujący ekran w jednym przebiegu w rozdzielczości urządzenia. CPU wysyła mu tylko obraz 512×384 na klatkę (ok. 0,1 ms).
+
+Shader liczy w świetle liniowym. Działo elektronowe zamienia sygnał na prąd wiązki osobno dla R, G i B, a pokrętła działają przed nim. Plamka ma w poprzek linii profil Gaussa o szerokości od 0,17 do 0,36 odstępu linii, zależnie od prądu: jasne linie rozlewają się w przerwę, ciemne zostają cienkie. Profil jest całkowany po wysokości piksela, więc przerwy są ostre bez aliasingu przy każdej wysokości ekranu. Wzdłuż linii plamka to krótki filtr Gaussa (4 próbki). Luminofor P22 gaśnie w mikrosekundach, ale 6% światła świeci jeszcze ok. 60 ms. Tę poświatę trzyma mały bufor 512×384, odświeżany raz na klatkę. Maska i przyciemnienie rogów to statyczna warstwa w pikselach urządzenia, więc menu i HUD też są widoczne przez maskę.
+
+Kineskop rysuje tylko po nadejściu nowego obrazu i przez chwilę, gdy gaśnie poświata. Bezczynny nic nie kosztuje. Klatkę z WebGL strona odczytuje asynchronicznie (`readPixels` do bufora PBO i `fenceSync`), więc nigdy nie czeka na GPU. Jedna instancja działa przez całą sesję: od ekranu ładowania, przez menu, do wyścigu. Wersja przenośna uruchamia ją małym skryptem przed rozpakowaniem gry. Klawisz C wyłącza kineskop.
 
 Monitor ma pokrętła jasności i kontrastu w skali 0–100. Ustawienie 50/50 to obraz bez zmian. Kontrast to wzmocnienie sygnału wideo (od ×0,25 do ×4), a jasność to poziom czerni (±0,12 światła liniowego). Oba działają przed działami elektronowymi, więc luminofor i plamka reagują na nie jak w prawdziwym kineskopie. Ustawia się je na ekranie tytułowym suwakami lub przyciskami − / + (krok 5) albo klawiszami V / B (jasność −/+) i N / M (kontrast −/+), także w menu; działają też − / = i [ / ], z napisem ekranowym na kineskopie. Wartości są zapamiętywane.
 
@@ -24,9 +28,9 @@ Obraz liczą równolegle poziome pasy, każdy w osobnym wątku (do 4), i każdy 
 
 ## Wydajność
 
-Kampania używa profilu Low ze Strady, z zasięgiem drogi i lasu ograniczonym do zasięgu odbić (267 m), bo dalej i tak wszystko zakrywa mgła etapu. Przy dwóch graczach jedna sonda otoczenia obsługuje oba auta. Każdy widok ma własny cień słońca, własny komplet roślinności i własne odbicie drogi. Odbicia obu widoków odświeżają się na zmianę, tak jak w adaptacyjnym trybie Strady. Gdy auta są ponad 60 m od siebie, widoki rysują się na zmianę po 30 Hz. Fragmenty trasy i pasy drogi obu graczy zostają w pamięci. HUD przebudowuje się 30 razy na sekundę i tylko po zmianie tekstu.
+Kampania używa profilu Low ze Strady, z zasięgiem drogi i lasu ograniczonym do zasięgu odbić (267 m), bo dalej i tak wszystko zakrywa mgła etapu. Przy dwóch graczach jedna sonda otoczenia obsługuje oba auta. Każdy widok ma własny cień słońca, własny komplet roślinności i własne odbicie drogi. Odbicia obu widoków odświeżają się na zmianę, tak jak w adaptacyjnym trybie Strady. Gdy auta są ponad 60 m od siebie albo gdy GPU nie mieści obu widoków w jednej klatce (średni odstęp klatek powyżej 17,5 ms), widoki rysują się na zmianę po 30 Hz, a ekran i kineskop zostają przy 60 Hz. Po czterech spokojnych sekundach gra znów próbuje rysować oba widoki w każdej klatce. Fragmenty trasy i pasy drogi obu graczy zostają w pamięci. HUD przebudowuje się 30 razy na sekundę i tylko po zmianie tekstu.
 
-Pomiar: `npm run build`, potem `node tools/turbo-fps.mjs [chromium] [split [both]] [bands=N] [full] [Etap]`.
+Pomiar: `npm run build`, potem `node tools/turbo-fps.mjs [chromium] [split [both]] [full] [Etap]`.
 
 ## Skok przez kłodę
 

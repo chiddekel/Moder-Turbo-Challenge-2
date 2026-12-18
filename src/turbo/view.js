@@ -152,11 +152,11 @@ function stateFor(stage, player, time, items, drivers, state) {
 }
 
 // One GPU scene, shared textures and programs for both cameras.
-// PS1-class output: Strada shades a 320x240 frame (320x120 per split view)
-// and the browser enlarges it without filtering. The camera keeps the
-// screen's aspect, so the stretched picture is not distorted.
-const cols = 320,
-  lines = 240
+// PS1 high-resolution class output: Strada shades a 512x384 frame (512x192
+// per split view) and the browser enlarges it without filtering. The camera
+// keeps the screen's aspect, so the stretched picture is not distorted.
+const cols = 512,
+  lines = 384
 // Split screen: each view keeps its own vegetation (trees, rocks, ivy,
 // shoots, understorey, shore). One shared set is rebuilt around each
 // camera on every switch between two distant views; two sets are only
@@ -259,7 +259,7 @@ export async function renderer(canvas, configs, start, report, tube) {
   })
   await game.model(1)
   game.motion = false
-  // At 320x240 behind the console haze, Strada's Low preset (smaller probe
+  // At 512x384 behind the console haze, Strada's Low preset (smaller probe
   // and sun map) looks the same and draws far less. The stage haze in
   // optics.js covers everything past 130 m, so road and forest are only
   // built as far as the road mirror reaches (267 m), which still reflects
@@ -391,7 +391,9 @@ export async function renderer(canvas, configs, start, report, tube) {
     // road (vegetation, sun shadow and road mirror rebuild). Then the views
     // take turns at 30 Hz each, as console split screens did; close
     // together both draw every frame.
-    const far = split && Math.abs(local[0].z - local[1].z) > 60
+    // The same holds while the GPU cannot draw both views in one display
+    // frame: the screen and the tube stay at 60 Hz.
+    const far = split && (busy || Math.abs(local[0].z - local[1].z) > 60)
     turn ^= 1
     for (const [j, p] of local.entries()) {
       if (far && j !== turn) continue
@@ -426,8 +428,27 @@ export async function renderer(canvas, configs, start, report, tube) {
   }
   // The CRT tube is the topmost layer: every finished frame drives its beam.
   const show = draw
+  // Frame pacing for split screen: an average display interval above 17.5 ms
+  // means both views no longer fit in a frame; below 16.9 ms with one view
+  // per frame there is room for both again.
+  let busy = false,
+    interval = 16.7,
+    previous = 0,
+    alone = 0
   draw = (r, local) => {
     const t0 = performance.now()
+    if (split && previous) {
+      interval += (Math.min(100, t0 - previous) - interval) * 0.05
+      if (!busy && interval > 17.5) {
+        busy = true
+        alone = 0
+      } else if (busy && interval < 16.9 && ++alone > 240) {
+        // Try both views again after four calm seconds.
+        busy = false
+        interval = 16.7
+      }
+    }
+    previous = t0
     show(r, local)
     if (split) tube.send()
     else tube.feed(canvas)

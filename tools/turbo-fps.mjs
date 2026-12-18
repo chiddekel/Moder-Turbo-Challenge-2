@@ -1,5 +1,5 @@
 // Frame-rate bench for the campaign:
-// node tools/turbo-fps.mjs [chromium] [split [both]] [bands=N] [Stage]
+// node tools/turbo-fps.mjs [chromium] [split [both]] [Stage]
 // Needs `npm run build`. Reports main-thread frame pacing, the cost of one
 // game frame (render + CRT feed) and the CRT tube's own output rate.
 import { chromium, firefox } from 'playwright'
@@ -13,9 +13,6 @@ const i = Math.max(
   stages.findIndex((s) => arg.includes(s)),
 )
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
-// bands=N forces the CRT worker count.
-const bands = arg.find((a) => a.startsWith('bands='))
-if (bands) await page.addInitScript(`globalThis.tubeBands=${+bands.slice(6)}`)
 // full: keep Strada's default fidelity instead of the campaign's Low preset.
 if (arg.includes('full')) await page.addInitScript('globalThis.turboFidelity=0')
 await page.route('http://localhost/**', (r) =>
