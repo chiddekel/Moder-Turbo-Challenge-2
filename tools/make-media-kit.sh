@@ -18,9 +18,9 @@ ACCENT='#dfff53'
 assets="$kit/steam-assets"
 mkdir -p "$assets" "$kit/press"
 
-# Key art: the forest run, the car in the middle of the road.
-key="$raw/forest/shot1.png"
-[[ -f $key ]] || key=$(ls "$raw"/forest/shot*.png | head -1)
+# Key art: capture-media.mjs's HUD-free forest still (keyart shot).
+key="$raw/keyart/art0.png"
+night="$raw/keyart_night/art0.png"
 
 # Title lockup on transparent ground, WIDTH wide.
 logo() { # WIDTH OUT
@@ -38,13 +38,14 @@ capsule() { # W H OUT [LOGO_SHARE] [GRAVITY]
   local lw
   lw=$(awk "BEGIN{printf \"%d\", $w*$share}")
   logo "$lw" "$tmp/logo.png"
-  magick "$key" -resize "${w}x${h}^" -gravity center -extent "${w}x${h}" \
-    \( -size "${w}x${h}" gradient:'#000000b0-#00000000' -rotate -90 \) -compose over -composite \
+  magick "$art" -resize "${w}x${h}^" -gravity center -extent "${w}x${h}" \
+    \( -size "${h}x${w}" gradient:'#000000b0-#00000000' -rotate -90 \) -compose over -composite \
     "$tmp/logo.png" -gravity "$g" -geometry "+$((w / 22))+0" -compose over -composite \
     -strip -quality 92 "$3"
 }
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/mtc-kit.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
+art=$key
 
 echo "== steam assets"
 capsule 920 430 "$assets/header-capsule-920x430.jpg"
@@ -54,11 +55,11 @@ capsule 748 896 "$assets/vertical-capsule-748x896.jpg" 0.86 north
 capsule 600 900 "$assets/library-capsule-600x900.jpg" 0.86 north
 cp "$assets/header-capsule-920x430.jpg" "$assets/library-header-920x430.jpg"
 # Library hero: no text (Steam puts the logo over it).
-magick "$key" -resize 3840x1240^ -gravity center -extent 3840x1240 -strip -quality 90 "$assets/library-hero-3840x1240.jpg"
+magick "$art" -resize 3840x1240^ -gravity center -extent 3840x1240 -strip -quality 90 "$assets/library-hero-3840x1240.jpg"
 logo 1280 "$assets/library-logo-1280x720.png"
 magick "$assets/library-logo-1280x720.png" -background none -gravity center -extent 1280x720 "$assets/library-logo-1280x720.png"
 # Store page background, kept dark so the page text stays readable.
-magick "$raw/night/shot0.png" -resize 1438x810^ -gravity center -extent 1438x810 -blur 0x6 -modulate 60 -strip -quality 88 "$assets/page-background-1438x810.jpg"
+magick "$night" -resize 1438x810^ -gravity center -extent 1438x810 -blur 0x6 -modulate 60 -strip -quality 88 "$assets/page-background-1438x810.jpg"
 
 echo "== press"
 cat > "$kit/press/fact-sheet-en.md" <<EOF

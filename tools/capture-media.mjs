@@ -29,6 +29,9 @@ const SHOTS = {
   motorway: { stage: 5, players: 1, warm: 4, seconds: 12, shots: [6] },
   storm: { stage: 7, players: 1, warm: 4, seconds: 14, shots: [7] },
   split: { stage: 6, players: 2, warm: 4, seconds: 24, shots: [8, 18] },
+  // Key art for the store capsules: stills only, no HUD.
+  keyart: { stage: 0, players: 1, art: [14, 16, 21] },
+  keyart_night: { stage: 1, players: 1, art: [10] },
   // Real-time pass for sound only.
   audio: { stage: 0, players: 1, audio: true, seconds: 60 },
 }
@@ -74,6 +77,17 @@ async function record(name, shot) {
   if (shot.title) {
     await writeFile(`${dir}/shot0.png`, await png())
     return console.log(`${name}: still`)
+  }
+  if (shot.art) {
+    await page.addStyleTag({ content: '#telemetry,#tubeface{display:none!important}' })
+    let at = 0
+    for (const [n, s] of shot.art.entries()) {
+      await step(s * FPS - at)
+      at = s * FPS
+      await page.evaluate(() => new Promise(requestAnimationFrame))
+      await writeFile(`${dir}/art${n}.png`, await png())
+    }
+    return console.log(`${name}: ${shot.art.length} stills`)
   }
   await step(shot.warm * FPS)
   const total = shot.seconds * FPS,
