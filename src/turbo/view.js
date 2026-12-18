@@ -1,4 +1,5 @@
 import { Renderer } from '../renderer.js'
+import { t } from './i18n.js'
 import { Motor } from '../motor.js'
 import { SunCache } from '../sun-cache.js'
 import { Group, NearestFilter, WebGLRenderTarget } from 'three'
@@ -243,9 +244,7 @@ function mirrors(game) {
 export async function renderer(canvas, configs, start, report, tube) {
   const split = configs.length === 2
   const game = new Renderer(canvas, (v) =>
-    report(
-      'Wczytywanie krajobrazu · ' + Math.min(95, Math.round(v * 100)) + '%',
-    ),
+    report(t('loadingLandscape', { p: Math.min(95, Math.round(v * 100)) })),
   )
   await game.prepare(0, () => {
     game.force = true
@@ -469,7 +468,7 @@ export async function renderer(canvas, configs, start, report, tube) {
     stats.draw++
     stats.drawMs += performance.now() - t0
   }
-  report('Przygotowywanie lakieru, świateł i odbić…')
+  report(t('preparingPaint'))
   await new Promise((resolve) => setTimeout(resolve, 0))
   const preview = race(start, configs)
   draw(preview, preview.players)

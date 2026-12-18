@@ -66,7 +66,8 @@ try {
   await page.screenshot({ path: '/tmp/mtch-'+stages[i]+(process.argv.includes('split')?'-split':'')+'.png', timeout: 60000 })
   await page.keyboard.press('F10')
   await page.waitForSelector('#pausemenu h2', { timeout: 30000 })
-  assert.equal(await page.locator('#pausemenu h2').innerText(), 'Pauza')
+  // Any interface language: the pause menu's first choice resumes.
+  assert.equal(await page.locator('#pausemenu button').first().getAttribute('data-a'), 'resume')
   // Esc closes the pause menu and the race goes on.
   await page.keyboard.press('Escape')
   await page.waitForSelector('#pausemenu', { state: 'hidden', timeout: 10000 })

@@ -26,6 +26,8 @@
 // inside the game's own WebGL context: Strada's last pass writes the
 // 512x384 signal into a texture and the tube draws it straight to the
 // screen, so no frame is ever read back from the GPU.
+import { lang, t } from './i18n.js'
+
 export const COLUMNS = 512,
   ROWS = 384
 const AFTERGLOW = 0.06,
@@ -458,7 +460,8 @@ export function crt() {
     const value = knobs[name],
       bar = '|'.repeat(Math.round(value / 5)).padEnd(20, '.')
     osd.textContent =
-      (name === 'contrast' ? 'KONTRAST ' : 'JASNOSC  ') +
+      t(name).toLocaleUpperCase(lang()) +
+      ' ' +
       String(value).padStart(3) +
       '\n' +
       bar

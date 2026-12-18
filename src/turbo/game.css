@@ -317,7 +317,7 @@
 }
 #turbo .monitor label {
   display: grid;
-  grid-template-columns: 5.5em 26px 1fr 26px 2.2em;
+  grid-template-columns: minmax(5.5em, max-content) 26px 1fr 26px 2.2em;
   align-items: center;
   gap: 8px;
   max-width: 450px;
@@ -485,4 +485,15 @@
   #turbo #pausemenu > div {
     animation: none;
   }
+}
+#turbo #langpick {
+  display: block;
+  margin-top: 2vh;
+  font: 15px Arial;
+  color: #edf4ff;
+}
+#turbo #langpick select {
+  width: auto;
+  margin-left: 0.5em;
+  padding: 6px 8px;
 }

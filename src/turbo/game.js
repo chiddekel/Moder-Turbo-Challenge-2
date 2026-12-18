@@ -14,15 +14,16 @@ import {
 import { renderer } from './view.js'
 import { crt } from './crt.js'
 import './game.css'
+import { LANGUAGES, lang, setLang, t, simText } from './i18n.js'
 
 const layouts = [
   ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'],
   ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyF'],
 ]
 function controls(id) {
-  return `<fieldset><legend>Kierowca ${id + 1} · ${id ? 'WASD / F' : 'Strzałki / spacja'}</legend>
- <select aria-label="Skrzynia"><option>Automat</option><option>Manualna</option></select>
- <select aria-label="Gaz"><option>Gaz kierunkiem</option><option>Gaz przyciskiem</option></select></fieldset>`
+  return `<fieldset><legend>${t('driver', { n: id + 1 })} · ${id ? 'WASD / F' : t('arrowsSpace')}</legend>
+ <select aria-label="${t('gearbox')}"><option>${t('automatic')}</option><option>${t('manual')}</option></select>
+ <select aria-label="${t('throttle')}"><option>${t('gasDirection')}</option><option>${t('gasButton')}</option></select></fieldset>`
 }
 function sound() {
   const ctx = new AudioContext(),
@@ -88,21 +89,24 @@ const lanHost = () => {
 }
 export function turbo() {
   document.title = 'Modern Turbo Challenge'
-  document.documentElement.lang = 'pl'
+  document.documentElement.lang = lang()
+  const knob = (key, name) =>
+    `<label>${t(name)} <span class="step" role="button" tabindex="0" data-knob="${key}" data-step="-5" aria-label="${t(name)} −">−</span><input type="range" id="${key}" min="0" max="100" step="1"><span class="step" role="button" tabindex="0" data-knob="${key}" data-step="5" aria-label="${t(name)} +">+</span><output></output></label>`
   document.body.innerHTML = `<section id="turbo"><canvas></canvas><div id="telemetry"></div><article>
- <small>SERIA 08</small><h1>MODERN<br>TURBO<br><em>CHALLENGE</em></h1>
- <form><select id="drivers" aria-label="Lokalni gracze"><option>1 kierowca</option><option>2 kierowców</option></select>
- <input placeholder="Hasło etapu" maxlength="24" id="code">
+ <small>${t('series').toLocaleUpperCase(lang())}</small><h1>MODERN<br>TURBO<br><em>CHALLENGE</em></h1>
+ <form><select id="drivers" aria-label="${t('localPlayers')}"><option>${t('oneDriver')}</option><option>${t('twoDrivers')}</option></select>
+ <input placeholder="${t('stageCode')}" maxlength="24" id="code">
  ${controls(0)}${controls(1)}
- <p>Pad lub klawiatura · Dół hamuje. Biegi ↑ / ↓, przy gazie kierunkiem trzymaj też przycisk.</p>
- <div class="monitor"><b>Monitor CRT</b>
- <label>Jasność <span class="step" role="button" tabindex="0" data-knob="brightness" data-step="-5" aria-label="Jasność minus">−</span><input type="range" id="brightness" min="0" max="100" step="1"><span class="step" role="button" tabindex="0" data-knob="brightness" data-step="5" aria-label="Jasność plus">+</span><output></output></label>
- <label>Kontrast <span class="step" role="button" tabindex="0" data-knob="contrast" data-step="-5" aria-label="Kontrast minus">−</span><input type="range" id="contrast" min="0" max="100" step="1"><span class="step" role="button" tabindex="0" data-knob="contrast" data-step="5" aria-label="Kontrast plus">+</span><output></output></label>
- <small>Klawisze: V / B jasność −/+, N / M kontrast −/+</small></div>
- <input id="room" placeholder="Pokój LAN (opcjonalny)" pattern="[a-zA-Z0-9_\\-]{4,32}" title="4–32 znaki, litery łacińskie, cyfry, _ lub -">
- ${desktop ? '<input id="host" placeholder="IP hosta LAN (puste = ten PC)" maxlength="64" spellcheck="false">' : ''}
- <button>Start　→</button><p id="preview"></p></form>
- ${desktop ? '<a href="#" id="quit">Wyjdź z gry</a><label id="windowmode"><input type="checkbox" id="fullscreen"> Pełny ekran (F11)</label><label id="promode" hidden>Pro: rozdzielczość monitora w pełnym ekranie <select id="mode"></select></label><small id="version"></small>' : ''}</article></section>`
+ <p>${t('help')}</p>
+ <div class="monitor"><b>${t('monitor')}</b>
+ ${knob('brightness', 'brightness')}
+ ${knob('contrast', 'contrast')}
+ <small>${t('knobKeys')}</small></div>
+ <input id="room" placeholder="${t('lanRoom')}" pattern="[a-zA-Z0-9_\\-]{4,32}" title="${t('roomRule')}">
+ ${desktop ? `<input id="host" placeholder="${t('lanHost')}" maxlength="64" spellcheck="false">` : ''}
+ <button>${t('start')}　→</button><p id="preview"></p></form>
+ <label id="langpick">${t('language')} <select id="lang">${LANGUAGES.map(([c, name]) => `<option value="${c}"${c === lang() ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
+ ${desktop ? `<a href="#" id="quit">${t('quitGame')}</a><label id="windowmode"><input type="checkbox" id="fullscreen"> ${t('fullscreen')}</label><label id="promode" hidden>${t('proMode')} <select id="mode"></select></label><small id="version"></small>` : ''}</article></section>`
   const $ = (s) => document.querySelector('#turbo ' + s),
     panel = $('article'),
     form = $('form'),
@@ -181,7 +185,7 @@ export function turbo() {
       mode = $('#mode')
     const show = (s) => {
       full.checked = !!s.fullscreen
-      if (s.version) $('#version').textContent = 'Wersja ' + s.version
+      if (s.version) $('#version').textContent = t('version', { v: s.version })
       // Pro full screen: the shell switches the monitor while full screen
       // and restores the desktop resolution afterwards.
       if (s.modes?.length) {
@@ -189,7 +193,7 @@ export function turbo() {
         const wanted = ['', ...s.modes]
         if (mode.options.length !== wanted.length)
           mode.innerHTML = wanted
-            .map((m) => `<option value="${m}">${m ? m.replace('x', '×') : 'Pulpit (bez zmiany)'}</option>`)
+            .map((m) => `<option value="${m}">${m ? m.replace('x', '×') : t('desktopResolution')}</option>`)
             .join('')
         mode.value = s.mode || ''
       }
@@ -211,11 +215,16 @@ export function turbo() {
     const i = stage()
     $('#preview').textContent =
       i < 0
-        ? 'Niepoprawne hasło'
-        : `0${i + 1} / ${stages[i]} · ${model(i)} · ${gates[i]} bramek`
+        ? t('badCode')
+        : `0${i + 1} / ${stages[i]} · ${model(i)} · ${t('gateCount', { n: gates[i] })}`
   }
   form.oninput = preview
   preview()
+  // A new language rebuilds the page in it (the race has not started).
+  $('#lang').onchange = (e) => {
+    setLang(e.target.value)
+    location.reload()
+  }
   let r,
     draw,
     audio,
@@ -234,13 +243,13 @@ export function turbo() {
   pause.hidden = true
   pause.setAttribute('role', 'dialog')
   pause.setAttribute('aria-modal', 'true')
-  pause.setAttribute('aria-label', 'Pauza')
-  pause.innerHTML = `<div><small>MODERN TURBO CHALLENGE</small><h2>Pauza</h2><nav>
- <button data-a="resume">Wznów</button>
- <button data-a="reset">Nowa próba</button>
- <button data-a="menu">Menu główne</button>
- ${desktop ? '<button data-a="quit">Wyjdź z gry</button>' : ''}</nav>
- <p>Esc · Wznów　 ↑ ↓ · Wybór　 Enter · OK</p></div>`
+  pause.setAttribute('aria-label', t('pause'))
+  pause.innerHTML = `<div><small>MODERN TURBO CHALLENGE</small><h2>${t('pause')}</h2><nav>
+ <button data-a="resume">${t('resume')}</button>
+ <button data-a="reset">${t('newAttempt')}</button>
+ <button data-a="menu">${t('mainMenu')}</button>
+ ${desktop ? `<button data-a="quit">${t('quitGame')}</button>` : ''}</nav>
+ <p>${t('menuHint', { back: t('resume') })}</p></div>`
   document.querySelector('#turbo').append(pause)
   const choices = [...pause.querySelectorAll('button')]
   const [heading, hint] = ['h2', 'p'].map((t) => pause.querySelector(t))
@@ -263,9 +272,9 @@ export function turbo() {
   function openPause() {
     held.clear()
     const racing = !r.done
-    heading.textContent = racing ? 'Pauza' : 'Menu'
-    choices[0].textContent = racing ? 'Wznów' : 'Wróć'
-    hint.textContent = `Esc · ${racing ? 'Wznów' : 'Wróć'}　 ↑ ↓ · Wybór　 Enter · OK`
+    heading.textContent = t(racing ? 'pause' : 'menu')
+    choices[0].textContent = t(racing ? 'resume' : 'back')
+    hint.textContent = t('menuHint', { back: choices[0].textContent })
     pause.setAttribute('aria-label', heading.textContent)
     pause.hidden = false
     choices[0].focus()
@@ -403,7 +412,7 @@ export function turbo() {
   }
   function show(title, description, label, a) {
     panel.hidden = false
-    panel.innerHTML = `<small>MODERN TURBO CHALLENGE</small><h2>${title}</h2>${description}<button>${label}</button> <a href="?">Menu</a>`
+    panel.innerHTML = `<small>MODERN TURBO CHALLENGE</small><h2>${title}</h2>${description}<button>${label}</button> <a href="?">${t('menu')}</a>`
     $('button').onclick = () => (a ? action(a) : location.reload())
   }
   let hud = '',
@@ -443,16 +452,16 @@ export function turbo() {
               best = Math.max(points, Number(localStorage.getItem(k)) || 0)
               localStorage.setItem(k, best)
             } catch {}
-            return `<p>G${p.id + 1} · ${p.end} ${p.finish ? '#' + rank(r, p) + ' · ' + p.finish.toFixed(2) + ' s' : ''}<br>${points} pkt · Rekord ${best}</p>`
+            return `<p>G${p.id + 1} · ${simText(p.end)} ${p.finish ? '#' + rank(r, p) + ' · ' + p.finish.toFixed(2) + ' ' + t('seconds') : ''}<br>${points} ${t('points')} · ${t('record', { n: best })}</p>`
           })
           .join('')
         show(
-          more ? 'Awans grupy' : r.pass ? 'Seria ukończona' : 'Brak awansu',
+          t(more ? 'promoted' : r.pass ? 'seriesComplete' : 'notPromoted'),
           results +
             (more
-              ? `<p>${stages[r.i + 1]} · ${model(r.i + 1)} · Hasło <b>${codes[r.i + 1]}</b></p>`
+              ? `<p>${stages[r.i + 1]} · ${model(r.i + 1)} · ${t('password')} <b>${codes[r.i + 1]}</b></p>`
               : ''),
-          more ? 'Dalej →' : 'Powtórz',
+          t(more ? 'next' : 'retry'),
           more ? 'next' : 'reset',
         )
       } else panel.hidden = true
@@ -481,10 +490,10 @@ export function turbo() {
                 ' m',
             )
             .join('　')}</header>
- <strong class="${p.time < 5 ? 'low' : ''}" style="opacity:${p.time < 5 && Math.floor(r.t * 4) % 2 ? 0.55 : 1}">${p.time.toFixed(1)} s</strong>
- <aside>${p.gate === gates[r.i] ? 'Meta' : 'Bramka ' + (p.gate + 1) + '/' + gates[r.i]} · ${Math.ceil((p.gate + 1) * 600 - p.z)} m<br>${Math.floor(p.score)} pkt</aside>
- <footer><div class="tach"><i style="width:${Math.min(100, p.rpm / 80)}%"></i></div><b>${Math.round(p.v * 3.6)}</b> km/h　 <span>${p.config.manual ? 'M' : 'D'}${p.gear}</span><br>${p.rpm} obr/min　 Esc Ⅱ Menu</footer>
- ${r.t < 2.6 ? `<div class="card" style="opacity:${Math.min(1, r.t / 0.35, (2.6 - r.t) / 0.6).toFixed(2)};translate:${(Math.max(0, 0.35 - r.t) * -80 + Math.max(0, r.t - 2) * 60).toFixed(1)}% 0"><i>STAGE 0${r.i + 1}</i><span>${stages[r.i]}</span></div>` : ''}<mark>${p.end || (p.gateUntil > r.t ? 'Bramka +13 s' : p.until > r.t ? p.message : '')}</mark></section>`,
+ <strong class="${p.time < 5 ? 'low' : ''}" style="opacity:${p.time < 5 && Math.floor(r.t * 4) % 2 ? 0.55 : 1}">${p.time.toFixed(1)} ${t('seconds')}</strong>
+ <aside>${p.gate === gates[r.i] ? t('finish') : t('gate', { n: p.gate + 1, m: gates[r.i] })} · ${Math.ceil((p.gate + 1) * 600 - p.z)} m<br>${Math.floor(p.score)} ${t('points')}</aside>
+ <footer><div class="tach"><i style="width:${Math.min(100, p.rpm / 80)}%"></i></div><b>${Math.round(p.v * 3.6)}</b> km/h　 <span>${p.config.manual ? 'M' : 'D'}${p.gear}</span><br>${p.rpm} ${t('rpm')}　 Esc Ⅱ ${t('menu')}</footer>
+ ${r.t < 2.6 ? `<div class="card" style="opacity:${Math.min(1, r.t / 0.35, (2.6 - r.t) / 0.6).toFixed(2)};translate:${(Math.max(0, 0.35 - r.t) * -80 + Math.max(0, r.t - 2) * 60).toFixed(1)}% 0"><i>${t('stageCard')} 0${r.i + 1}</i><span>${stages[r.i]}</span></div>` : ''}<mark>${simText(p.end || (p.gateUntil > r.t ? 'Bramka +13 s' : p.until > r.t ? p.message : ''))}</mark></section>`,
         )
         .join('')
       if (html !== hud) $('#telemetry').innerHTML = hud = html
@@ -510,12 +519,12 @@ export function turbo() {
       const report = (msg) => {
         $('#preview').textContent = msg
       }
-      $('button').textContent = 'Ładowanie…'
-      report('Przygotowywanie toru…')
+      $('button').textContent = t('loading')
+      report(t('preparingTrack'))
       draw = await renderer($('canvas'), config, start, report, tube)
     } catch (err) {
       console.error(err)
-      show('Błąd ładowania', '<p id="preview"></p>', 'Ponów')
+      show(t('loadError'), '<p id="preview"></p>', t('tryAgain'))
       $('#preview').textContent = err.message
       return
     }
@@ -528,7 +537,7 @@ export function turbo() {
       begin()
       return
     }
-    show('Pokój LAN', '<p>Oczekiwanie na drugie stanowisko…</p>', 'Anuluj')
+    show(t('lanRoomTitle'), `<p>${t('waitingStation')}</p>`, t('cancel'))
     ws = new WebSocket('ws://' + lanHost() + '/' + room)
     let timer
     ws.onopen = () => {
@@ -548,9 +557,9 @@ export function turbo() {
       if (r) audio({ done: true }, [])
       r = null
       show(
-        'Brak połączenia',
-        '<p>Sprawdź serwer i nazwę pokoju. Sesja została zamknięta.</p>',
-        'Wróć',
+        t('noConnection'),
+        `<p>${t('checkServer')}</p>`,
+        t('back'),
       )
     }
   }

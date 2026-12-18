@@ -25,6 +25,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use browser::{Engine, PageConfig, TITLE, UiThread};
+use core::locale::ui_language;
 use core::settings::JsonFileStore;
 use core::shell::Shell;
 use options::LaunchOptions;
@@ -63,6 +64,8 @@ fn main() {
         env!("CARGO_PKG_VERSION"),
     );
 
+    // The menu's own choice, once made, wins over this (see i18n.js).
+    let language = ui_language(|name| std::env::var(name).ok());
     let url = match options.url.clone() {
         Some(url) => url,
         None => {
@@ -74,7 +77,8 @@ fn main() {
             }
             let port = server::serve(options.game_dir.clone(), shell.clone())
                 .unwrap_or_else(|e| fail(format!("cannot serve the game: {e}")));
-            format!("http://127.0.0.1:{port}/index.html?desktop")
+            let lang = language.map(|l| format!("&lang={l}")).unwrap_or_default();
+            format!("http://127.0.0.1:{port}/index.html?desktop{lang}")
         }
     };
     if options.lan {
@@ -86,6 +90,7 @@ fn main() {
     let toggle = shell.clone();
     let page = PageConfig {
         url,
+        language,
         devtools: options.devtools,
         data_dir,
         on_ready: Arc::new(move || {

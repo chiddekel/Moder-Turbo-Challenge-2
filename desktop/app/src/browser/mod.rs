@@ -17,6 +17,8 @@ pub use window::{OnReady, TITLE, UiThread};
 #[derive(Clone)]
 pub struct PageConfig {
     pub url: String,
+    /// Interface language ("pl", "tr", …) for Chromium's own strings.
+    pub language: Option<&'static str>,
     pub devtools: bool,
     /// Chromium profile (saves, local storage) and log.
     pub data_dir: PathBuf,
@@ -72,7 +74,13 @@ impl Engine {
             root_cache_path: path(&page.data_dir),
             cache_path: path(&page.data_dir.join("profile")),
             persist_session_cookies: 1,
-            locale: CefString::from("pl"),
+            // Only the pl and en-US packs ship (desktop/steam/stage.sh); the
+            // game translates itself.
+            locale: CefString::from(if page.language == Some("pl") {
+                "pl"
+            } else {
+                "en-US"
+            }),
             log_severity: LogSeverity::WARNING,
             log_file: path(&log),
             background_color: BACKGROUND,
