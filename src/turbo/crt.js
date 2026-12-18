@@ -16,8 +16,10 @@
 //   buffer at signal size, updated once per frame.
 // - the aperture grille: vertical R, G, B stripes in device pixels (never
 //   resampled into moire), and a gentle falloff to the corners.
-// The menu and the HUD lie above the tube face, crisp: a blended overlay
-// for the grille costs the browser's compositor a frame now and then.
+// The tube's face (aperture grille, scan-line gaps, darker corners) is a
+// separate layer on top of everything, menus and HUD included, for the
+// whole session: the shader then draws only the beam, and the face layer
+// masks the beam and the page alike.
 //
 // The same tube core runs in two places. Before the race (loading screen,
 // title) it has its own canvas fed with still pictures. In the race it runs
@@ -27,7 +29,12 @@
 export const COLUMNS = 512,
   ROWS = 384
 const AFTERGLOW = 0.06,
-  GLOW_MS = 60
+  GLOW_MS = 60,
+  // The face layer's grille passes more light than the beam's own (0.38):
+  // the page under it has no hotter gun to make up for it.
+  FACE_GRILLE = 0.62
+// Whether the face layer is up; every tube core (still and in-race) reads it.
+let faceUp = false
 
 // Cheap counters for tools/turbo-fps.mjs.
 export const stats = (globalThis.turboStats ??= {
@@ -84,6 +91,7 @@ uniform vec2 size;
 uniform float sharp, range;
 uniform float pixel; // device pixel height in scan lines
 uniform float stripe; // grille stripe width, device pixels
+uniform float face; // 1: grille and corners here; 0: the face layer has them
 in vec2 uv;
 out vec4 color;
 // Error function, Abramowitz-Stegun 7.1.27 (error below 5e-4).
@@ -122,7 +130,9 @@ void main() {
   vec3 grille = vec3(0.38);
   grille[ch] = 1.0;
   vec2 n = uv * 2.0 - 1.0;
-  light *= grille * (1.0 - 0.1 * n.x * n.x) * (1.0 - 0.14 * n.y * n.y);
+  light *= face > 0.5
+    ? grille * (1.0 - 0.1 * n.x * n.x) * (1.0 - 0.14 * n.y * n.y)
+    : vec3(${(((1 + 2 * 0.38) / 3) / ((1 + 2 * FACE_GRILLE) / 3)).toFixed(3)});
   color = vec4(pow(min(light, vec3(1.0)), vec3(1.0 / 2.2)), 1.0);
 }`
 
@@ -204,6 +214,7 @@ export function screen(gl) {
     pixel: at(tube, 'pixel'),
     stripe: at(tube, 'stripe'),
     sharp: at(tube, 'sharp'),
+    face: at(tube, 'face'),
   }
   for (const p of [driving, glowing, tube]) {
     gl.useProgram(p)
@@ -257,6 +268,7 @@ export function screen(gl) {
       Math.max(1, Math.round((devicePixelRatio || 1) / 1.5)),
     )
     gl.uniform1f(u.sharp, sharp ? 1 : 0)
+    gl.uniform1f(u.face, faceUp ? 0 : 1)
     pass(tube, null, width, height)
     gl.bindVertexArray(null)
     stats.tube++
@@ -273,11 +285,40 @@ const layer = (id, css) => {
   return c
 }
 
+// The tube face over the whole page: grille stripes in device pixels, the
+// gaps between the 384 scan lines and the corner falloff, multiplied onto
+// everything below. It never takes input.
+function tubeFace() {
+  const el = document.createElement('div')
+  el.id = 'tubeface'
+  el.setAttribute('aria-hidden', 'true')
+  const off = Math.round(255 * FACE_GRILLE)
+  function fit() {
+    const r = devicePixelRatio || 1,
+      stripe = Math.max(1, Math.round(r / 1.5)) / r,
+      pitch = innerHeight / ROWS
+    el.style.cssText =
+      'position:fixed;inset:0;z-index:2147483647;pointer-events:none;' +
+      'mix-blend-mode:multiply;background-blend-mode:multiply;' +
+      `background:` +
+      // Gaps between scan lines: line centres clear, boundaries dim.
+      `linear-gradient(#9a9a9a, #fff 30%, #fff 70%, #9a9a9a) 0 0/100% ${pitch}px repeat-y,` +
+      `linear-gradient(90deg, rgb(255,${off},${off}) 0 ${stripe}px, rgb(${off},255,${off}) ${stripe}px ${2 * stripe}px, rgb(${off},${off},255) ${2 * stripe}px) 0 0/${3 * stripe}px 100% repeat-x,` +
+      'radial-gradient(ellipse at center, #fff 45%, #c6c6c6 100%),#fff'
+  }
+  fit()
+  addEventListener('resize', fit)
+  // Beside <body>, not in it: the title replaces the body's content.
+  document.documentElement.append(el)
+  return el
+}
+
 // The session's tube. Later calls return the same one.
 export function crt() {
   if (globalThis.__tube) return globalThis.__tube
   const glow = layer('glow', '')
   glow.className = 'glow'
+  const face = tubeFace()
   let box = null,
     on = true,
     live = false
@@ -299,6 +340,7 @@ export function crt() {
     gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, COLUMNS, ROWS)
     glow.addEventListener('webglcontextlost', (e) => e.preventDefault())
   } else on = false
+  show()
 
   // The still tube's canvas covers its screen in device pixels.
   function buildMask() {
@@ -377,6 +419,8 @@ export function crt() {
     settle()
   }
   function show() {
+    faceUp = on
+    face.hidden = !on
     glow.style.display = on && !live ? '' : 'none'
     box?.classList.toggle('crt', on && !live)
   }

@@ -474,7 +474,7 @@ export function turbo() {
             .join('　')}</header>
  <strong class="${p.time < 5 ? 'low' : ''}" style="opacity:${p.time < 5 && Math.floor(r.t * 4) % 2 ? 0.55 : 1}">${p.time.toFixed(1)} s</strong>
  <aside>${p.gate === gates[r.i] ? 'Meta' : 'Bramka ' + (p.gate + 1) + '/' + gates[r.i]} · ${Math.ceil((p.gate + 1) * 600 - p.z)} m<br>${Math.floor(p.score)} pkt</aside>
- <footer><div class="tach"><i style="width:${Math.min(100, p.rpm / 80)}%"></i></div><b>${Math.round(p.v * 3.6)}</b> km/h　 <span>${p.config.manual ? 'M' : 'D'}${p.gear}</span><br>${p.rpm} obr/min　 F10 Ⅱ　 Esc ↻</footer>
+ <footer><div class="tach"><i style="width:${Math.min(100, p.rpm / 80)}%"></i></div><b>${Math.round(p.v * 3.6)}</b> km/h　 <span>${p.config.manual ? 'M' : 'D'}${p.gear}</span><br>${p.rpm} obr/min　 Esc Ⅱ Menu</footer>
  ${r.t < 2.6 ? `<div class="card" style="opacity:${Math.min(1, r.t / 0.35, (2.6 - r.t) / 0.6).toFixed(2)};translate:${(Math.max(0, 0.35 - r.t) * -80 + Math.max(0, r.t - 2) * 60).toFixed(1)}% 0"><i>STAGE 0${r.i + 1}</i><span>${stages[r.i]}</span></div>` : ''}<mark>${p.end || (p.gateUntil > r.t ? 'Bramka +13 s' : p.until > r.t ? p.message : '')}</mark></section>`,
         )
         .join('')
