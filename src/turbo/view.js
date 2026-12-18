@@ -414,7 +414,8 @@ export async function renderer(canvas, configs, start, report, tube) {
     // together both draw every frame.
     // The same holds while the GPU cannot draw both views in one display
     // frame: the screen and the tube stay at 60 Hz.
-    const far = split && (busy || Math.abs(local[0].z - local[1].z) > 60)
+    // Trailer capture (?capture) has all the time it needs: both, always.
+    const far = split && !capture && (busy || Math.abs(local[0].z - local[1].z) > 60)
     turn ^= 1
     for (const [j, p] of local.entries()) {
       if (far && j !== turn) continue
@@ -444,6 +445,7 @@ export async function renderer(canvas, configs, start, report, tube) {
   // Frame pacing for split screen: two display intervals in a row above
   // 17.5 ms mean both views no longer fit in a frame. Then the views take
   // turns; after 20 calm seconds both are tried again for a moment.
+  const capture = new URLSearchParams(location.search).has('capture')
   let busy = false,
     slow = 0,
     previous = 0,

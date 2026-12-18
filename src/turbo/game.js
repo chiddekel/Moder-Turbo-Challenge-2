@@ -15,6 +15,7 @@ import { renderer } from './view.js'
 import { crt } from './crt.js'
 import './game.css'
 import { LANGUAGES, lang, setLang, t, simText } from './i18n.js'
+import { drive } from './driver.js'
 
 const layouts = [
   ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'],
@@ -80,6 +81,12 @@ const accent = [
 ]
 // The desktop app (desktop/) loads the game with ?desktop.
 const desktop = new URLSearchParams(location.search).has('desktop')
+// Attract mode, as arcade cabinets had: the AI drives every local car.
+// For trailers and shop screenshots (?demo).
+const demo = new URLSearchParams(location.search).has('demo')
+// Frame-by-frame capture for trailers (?capture): no clock, each
+// __mtcStep() call moves the race by exactly 1/30 s and draws once.
+const stepped = new URLSearchParams(location.search).has('capture')
 // LAN host address on the desktop: each copy serves its own game files, so
 // the guest names the host computer instead of opening the host's page.
 const lanHost = () => {
@@ -388,6 +395,11 @@ export function turbo() {
     if (r && !ws && !r.done) r.paused = true
   }
   function keys() {
+    if (demo)
+      return config.map((_, j) => {
+        const p = r.players[offset + j]
+        return p && !p.end ? drive(r, p) : 0
+      })
     let pads = []
     try {
       pads = navigator.getGamepads?.() || []
@@ -421,7 +433,7 @@ export function turbo() {
   function frame(now) {
     if (!r) return
     padMenu()
-    const dt = Math.max(0, Math.min(1, (now - last) / 1000))
+    const dt = stepped ? 1 / 30 : Math.max(0, Math.min(1, (now - last) / 1000))
     last = now
     if (!ws) {
       bank += dt
@@ -468,7 +480,7 @@ export function turbo() {
     }
     const view = autopilot(r, r.paused ? 0 : dt),
       seen = view.players.slice(offset, offset + config.length)
-    audio(view, seen)
+    if (!stepped) audio(view, seen)
     // The HUD is DOM: rebuild it at 30 Hz, and only when its text changed.
     hudFrame ^= 1
     if (mode !== 'pause') draw(view, seen)
@@ -498,7 +510,7 @@ export function turbo() {
         .join('')
       if (html !== hud) $('#telemetry').innerHTML = hud = html
     }
-    requestAnimationFrame(frame)
+    if (!stepped) requestAnimationFrame(frame)
   }
   form.onsubmit = async (e) => {
     e.preventDefault()
@@ -530,7 +542,8 @@ export function turbo() {
     }
     function begin() {
       last = performance.now()
-      requestAnimationFrame(frame)
+      if (stepped) globalThis.__mtcStep = () => frame(performance.now())
+      else requestAnimationFrame(frame)
     }
     if (!room) {
       r = race(start, config)
