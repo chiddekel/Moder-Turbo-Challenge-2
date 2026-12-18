@@ -382,6 +382,10 @@ export async function renderer(canvas, configs, start, report, tube) {
       if (to === null) {
         const rows = split ? ROWS / 2 : ROWS
         signal.viewport.set(0, split ? (1 - slot) * rows : 0, COLUMNS, rows)
+        // The pass clears its target: keep the clear in this view's rows,
+        // or the second split view wipes the first.
+        signal.scissor.copy(signal.viewport)
+        signal.scissorTest = split
         to = signal
       }
       return target.call(this, to, ...rest)
