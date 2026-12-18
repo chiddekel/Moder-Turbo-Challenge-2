@@ -17,9 +17,9 @@ use serde_json::{Value, json};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
+use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
-use tokio_tungstenite::tungstenite::Message;
 use turbo_sim::{Config, Race, next, race, tick};
 
 /// Messages a station may still have queued before the host skips a frame
@@ -75,7 +75,9 @@ fn hostname(host: &str) -> &str {
 
 fn origin_allowed(origin: Option<&str>, host: Option<&str>, options: Options) -> bool {
     let Some(origin) = origin else { return true };
-    let Ok(url) = url::Url::parse(origin) else { return false };
+    let Ok(url) = url::Url::parse(origin) else {
+        return false;
+    };
     let name = url.host_str().unwrap_or("");
     if options.allow_loopback_origin && matches!(name, "127.0.0.1" | "localhost" | "[::1]") {
         return true;
@@ -84,7 +86,10 @@ fn origin_allowed(origin: Option<&str>, host: Option<&str>, options: Options) ->
 }
 
 fn valid_room(name: &str) -> bool {
-    (4..=32).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+    (4..=32).contains(&name.len())
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
 
 /// JS truthiness of a JSON value.
@@ -107,7 +112,11 @@ fn number(v: Option<&Value>) -> f64 {
         Some(Value::Number(n)) => n.as_f64().unwrap_or(f64::NAN),
         Some(Value::String(s)) => {
             let s = s.trim();
-            if s.is_empty() { 0.0 } else { s.parse().unwrap_or(f64::NAN) }
+            if s.is_empty() {
+                0.0
+            } else {
+                s.parse().unwrap_or(f64::NAN)
+            }
         }
         Some(Value::Array(a)) => match a.as_slice() {
             [] => 0.0,
@@ -145,9 +154,15 @@ fn start_timer(shared: &Shared) -> JoinHandle<()> {
         every.tick().await;
         loop {
             every.tick().await;
-            let Some(shared) = shared.upgrade() else { return };
+            let Some(shared) = shared.upgrade() else {
+                return;
+            };
             let mut room = shared.lock().unwrap();
-            let keys: Vec<u32> = room.members.iter().flat_map(|m| m.keys.iter().copied()).collect();
+            let keys: Vec<u32> = room
+                .members
+                .iter()
+                .flat_map(|m| m.keys.iter().copied())
+                .collect();
             if let Some(r) = room.r.as_mut() {
                 for _ in 0..2 {
                     tick(r, &keys, 1.0 / 60.0);
@@ -159,17 +174,26 @@ fn start_timer(shared: &Shared) -> JoinHandle<()> {
 }
 
 fn on_message(shared: &Shared, id: u64, raw: &[u8]) {
-    let Ok(data) = serde_json::from_slice::<Value>(raw) else { return };
+    let Ok(data) = serde_json::from_slice::<Value>(raw) else {
+        return;
+    };
     if !truthy(&data) {
         return;
     }
     let mut room = shared.lock().unwrap();
     let room = &mut *room;
-    let Some(me) = room.members.iter().position(|m| m.id == id) else { return };
+    let Some(me) = room.members.iter().position(|m| m.id == id) else {
+        return;
+    };
     if room.r.is_none() {
-        let Some(Value::Array(config)) = data.get("config") else { return };
+        let Some(Value::Array(config)) = data.get("config") else {
+            return;
+        };
         let i = data.get("i").and_then(Value::as_f64).unwrap_or(f64::NAN);
-        if !(config.len() == 1 || config.len() == 2) || i.fract() != 0.0 || !(0.0..=7.0).contains(&i) {
+        if !(config.len() == 1 || config.len() == 2)
+            || i.fract() != 0.0
+            || !(0.0..=7.0).contains(&i)
+        {
             return;
         }
         let config: Vec<Config> = config
@@ -186,7 +210,11 @@ fn on_message(shared: &Shared, id: u64, raw: &[u8]) {
         if room.members.len() == 2 && room.members.iter().all(|m| m.config.is_some()) {
             room.members[0].offset = 0;
             room.members[1].offset = room.members[0].config.as_ref().unwrap().len();
-            let all: Vec<Config> = room.members.iter().flat_map(|m| m.config.clone().unwrap()).collect();
+            let all: Vec<Config> = room
+                .members
+                .iter()
+                .flat_map(|m| m.config.clone().unwrap())
+                .collect();
             room.r = Some(race(room.members[0].i, &all, &[]));
             send(room);
             // The timer holds a weak reference and is aborted on close.
@@ -206,11 +234,11 @@ fn on_message(shared: &Shared, id: u64, raw: &[u8]) {
         r.paused = !r.paused;
     }
     let mut changed = false;
-    if action == Some("next") {
-        if let Some(x) = next(r) {
-            *r = x;
-            changed = true;
-        }
+    if action == Some("next")
+        && let Some(x) = next(r)
+    {
+        *r = x;
+        changed = true;
     }
     if action == Some("reset") {
         let configs: Vec<Config> = r.players.iter().map(|p| p.config).collect();
@@ -228,14 +256,18 @@ fn on_message(shared: &Shared, id: u64, raw: &[u8]) {
 async fn connection(stream: TcpStream, id: u64, rooms: Rooms, options: Options) {
     let mut path = String::new();
     let mut allowed = true;
-    let config = WebSocketConfig::default().max_message_size(Some(1024)).max_frame_size(Some(1024));
+    let config = WebSocketConfig::default()
+        .max_message_size(Some(1024))
+        .max_frame_size(Some(1024));
     let callback = |req: &Request, res: Response| {
         path = req.uri().path().to_owned();
         let header = |k: &str| req.headers().get(k).and_then(|v| v.to_str().ok());
         allowed = origin_allowed(header("origin"), header("host"), options);
         Ok(res)
     };
-    let Ok(ws) = tokio_tungstenite::accept_hdr_async_with_config(stream, callback, Some(config)).await else {
+    let Ok(ws) =
+        tokio_tungstenite::accept_hdr_async_with_config(stream, callback, Some(config)).await
+    else {
         return;
     };
     let (mut sink, mut stream) = ws.split();
@@ -253,7 +285,17 @@ async fn connection(stream: TcpStream, id: u64, rooms: Rooms, options: Options) 
         let full = room.members.len() >= 2;
         if !full {
             let at = room.members.partition_point(|m| m.id < id);
-            room.members.insert(at, Member { id, tx, config: None, i: 0, keys: Vec::new(), offset: 0 });
+            room.members.insert(
+                at,
+                Member {
+                    id,
+                    tx,
+                    config: None,
+                    i: 0,
+                    keys: Vec::new(),
+                    offset: 0,
+                },
+            );
         }
         drop(room);
         (!full).then_some(shared)
@@ -303,13 +345,31 @@ mod tests {
     #[test]
     fn origin_rules() {
         let strict = Options::default();
-        let loose = Options { allow_loopback_origin: true };
+        let loose = Options {
+            allow_loopback_origin: true,
+        };
         assert!(origin_allowed(None, Some("10.0.0.2:8787"), strict));
-        assert!(origin_allowed(Some("http://10.0.0.2:8080"), Some("10.0.0.2:8787"), strict));
-        assert!(!origin_allowed(Some("http://evil.example"), Some("10.0.0.2:8787"), strict));
+        assert!(origin_allowed(
+            Some("http://10.0.0.2:8080"),
+            Some("10.0.0.2:8787"),
+            strict
+        ));
+        assert!(!origin_allowed(
+            Some("http://evil.example"),
+            Some("10.0.0.2:8787"),
+            strict
+        ));
         assert!(!origin_allowed(Some("null"), Some("10.0.0.2:8787"), strict));
-        assert!(!origin_allowed(Some("http://127.0.0.1:4100"), Some("10.0.0.2:8787"), strict));
-        assert!(origin_allowed(Some("http://127.0.0.1:4100"), Some("10.0.0.2:8787"), loose));
+        assert!(!origin_allowed(
+            Some("http://127.0.0.1:4100"),
+            Some("10.0.0.2:8787"),
+            strict
+        ));
+        assert!(origin_allowed(
+            Some("http://127.0.0.1:4100"),
+            Some("10.0.0.2:8787"),
+            loose
+        ));
     }
 
     #[test]

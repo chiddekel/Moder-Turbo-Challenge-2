@@ -21,6 +21,12 @@ async fn main() -> std::io::Result<()> {
     }
     let listener = TcpListener::bind(format!("{host}:{port}")).await?;
     println!("listening {}", listener.local_addr()?);
-    turbo_lan::serve(listener, turbo_lan::Options { allow_loopback_origin: true }).await;
+    turbo_lan::serve(
+        listener,
+        turbo_lan::Options {
+            allow_loopback_origin: true,
+        },
+    )
+    .await;
     Ok(())
 }

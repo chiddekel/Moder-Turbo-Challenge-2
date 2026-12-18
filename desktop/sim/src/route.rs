@@ -94,13 +94,7 @@ const INIT_HEADING: [(f64, f64); 18] = [
 
 /// JS `Math.sign(a || 1)`.
 fn sign_or_one(a: f64) -> f64 {
-    if a == 0.0 || a.is_nan() {
-        1.0
-    } else if a > 0.0 {
-        1.0
-    } else {
-        -1.0
-    }
+    if a < 0.0 { -1.0 } else { 1.0 }
 }
 
 fn build_curvature() -> Vec<f64> {

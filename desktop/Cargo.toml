@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["sim", "lan"]
+members = ["sim", "lan", "app"]
 
 [workspace.package]
 # Kept in step with package.json by steam/build.sh.
@@ -18,7 +18,7 @@ tokio-tungstenite = "0.30"
 url = "2"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 # The Chromium engine. Bump here (and `cargo update -p cef`) to update Chromium.
-cef = { version = "=158.1.1", default-features = false, features = ["build-util"] }
+cef = { version = "=151.1.0", default-features = false, features = ["build-util"] }
 
 [profile.release]
 lto = "thin"

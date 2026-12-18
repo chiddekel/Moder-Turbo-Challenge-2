@@ -15,7 +15,11 @@ fn golden() -> Value {
         .current_dir(&root)
         .output()
         .expect("node is required to record the JS reference traces");
-    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
     serde_json::from_slice(&out.stdout).unwrap()
 }
 
@@ -56,7 +60,11 @@ fn matches_js_simulation() {
     for probe in g["probes"].as_array().unwrap() {
         let d = probe[0].as_f64().unwrap();
         let k = probe[1].as_f64().unwrap();
-        assert!(same(k, curve(d)), "curve({d}): js {k:?} != rust {:?}", curve(d));
+        assert!(
+            same(k, curve(d)),
+            "curve({d}): js {k:?} != rust {:?}",
+            curve(d)
+        );
     }
     let mut checked = 0;
     for (n_run, run) in g["runs"].as_array().unwrap().iter().enumerate() {
@@ -75,11 +83,7 @@ fn matches_js_simulation() {
                     let c: Vec<Config> = r.players.iter().map(|p| p.config).collect();
                     r = race(start, &c, &[]);
                 }
-                Some("pause") => {
-                    if !r.is_done() {
-                        r.paused = !r.paused
-                    }
-                }
+                Some("pause") if !r.is_done() => r.paused = !r.paused,
                 _ => {}
             }
             let keys: Vec<u32> = step["keys"]
@@ -96,7 +100,11 @@ fn matches_js_simulation() {
             let row: Value = serde_json::to_value(row).unwrap();
             compare(&format!("run {n_run} tick {n} row"), &rows[n], &row);
             if let Some(snap) = run["snaps"].get(n.to_string()) {
-                compare(&format!("run {n_run} tick {n}"), snap, &serde_json::to_value(&r).unwrap());
+                compare(
+                    &format!("run {n_run} tick {n}"),
+                    snap,
+                    &serde_json::to_value(&r).unwrap(),
+                );
                 checked += 1;
             }
         }

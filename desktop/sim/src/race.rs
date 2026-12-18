@@ -7,7 +7,9 @@ use serde::{Deserialize, Serialize};
 use crate::route::{clamp, curve, js_max, js_min};
 
 pub const GATES: [u32; 8] = [5, 7, 8, 6, 10, 8, 10, 6];
-pub const STARTS: [f64; 8] = [3890.0, 960.0, 11200.0, 15200.0, 8600.0, 7300.0, 2950.0, 18400.0];
+pub const STARTS: [f64; 8] = [
+    3890.0, 960.0, 11200.0, 15200.0, 8600.0, 7300.0, 2950.0, 18400.0,
+];
 
 pub fn length(i: usize) -> f64 {
     (GATES[i] + 1) as f64 * 600.0
@@ -60,19 +62,31 @@ pub fn objects(i: usize, t: f64) -> Vec<Obj> {
         let x = XS[n % 6];
         let z = 140.0 + n as f64 * 150.0;
         let kind = KINDS[i];
-        if i != 5 || n % 3 == 0 {
+        if i != 5 || n.is_multiple_of(3) {
             list.push(Obj {
                 z,
-                x: if i == 5 { 12.0 - ((t * 5.0 + (n * 3) as f64) % 24.0) } else { x },
+                x: if i == 5 {
+                    12.0 - ((t * 5.0 + (n * 3) as f64) % 24.0)
+                } else {
+                    x
+                },
                 kind: kind[n % kind.len()],
             });
         }
-        if i == 0 && n % 2 == 0 {
-            list.push(Obj { z: z + 13.0, x, kind: Water });
+        if i == 0 && n.is_multiple_of(2) {
+            list.push(Obj {
+                z: z + 13.0,
+                x,
+                kind: Water,
+            });
         }
-        let incoming = i == 5 && n % 2 == 0;
-        if i == 5 || n % 2 == 0 {
-            let speed = if incoming { -32.0 } else { (17 + (n % 4) * 3) as f64 };
+        let incoming = i == 5 && n.is_multiple_of(2);
+        if i == 5 || n.is_multiple_of(2) {
+            let speed = if incoming {
+                -32.0
+            } else {
+                (17 + (n % 4) * 3) as f64
+            };
             list.push(Obj {
                 kind: if incoming { Incoming } else { Car },
                 x: if incoming {
@@ -99,8 +113,18 @@ pub struct Body {
 }
 
 pub const BODIES: [Body; 2] = [
-    Body { front: 1.202, rear: 1.338, radius: 0.352, share: 0.421 },
-    Body { front: 1.317, rear: 1.453, radius: 0.364, share: 0.438 },
+    Body {
+        front: 1.202,
+        rear: 1.338,
+        radius: 0.352,
+        share: 0.421,
+    },
+    Body {
+        front: 1.317,
+        rear: 1.453,
+        radius: 0.364,
+        share: 0.438,
+    },
 ];
 
 const LOG: f64 = 0.175;
@@ -200,7 +224,11 @@ pub fn race(i: usize, configs: &[Config], previous: &[Player]) -> Race {
                 config,
                 id,
                 z: 0.0,
-                x: if configs.len() == 1 { 0.0 } else { (id as f64 - (count - 1.0) / 2.0) * 2.3 },
+                x: if configs.len() == 1 {
+                    0.0
+                } else {
+                    (id as f64 - (count - 1.0) / 2.0) * 2.3
+                },
                 v: 0.0,
                 dx: 0.0,
                 time: 23.0 - i as f64 * 0.5,
@@ -277,7 +305,16 @@ enum Axle {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn corner(p: &mut Player, axle: Axle, share: f64, ground: f64, rise: f64, x: f64, vx: f64, h: f64) -> f64 {
+fn corner(
+    p: &mut Player,
+    axle: Axle,
+    share: f64,
+    ground: f64,
+    rise: f64,
+    x: f64,
+    vx: f64,
+    h: f64,
+) -> f64 {
     let sprung = share * (1.0 - UNSPRUNG);
     let unsprung = share * UNSPRUNG;
     let (mut y, mut u) = match axle {
@@ -323,7 +360,9 @@ fn bounce(p: &mut Player, car: &Body, logs: &[Obj], from: f64, dt: f64) {
     let wb = car.front + car.rear;
     let a = wb * (1.0 - car.share);
     let b = wb * car.share;
-    let near = logs.iter().any(|o| o.z > from - car.rear - 1.0 && o.z < p.z + car.front + 1.0);
+    let near = logs
+        .iter()
+        .any(|o| o.z > from - car.rear - 1.0 && o.z < p.z + car.front + 1.0);
     let moving = p.h.abs()
         + p.th.abs()
         + p.vh.abs()
@@ -351,8 +390,26 @@ fn bounce(p: &mut Player, car: &Body, logs: &[Obj], from: f64, dt: f64) {
         let gf = over(logs, z + car.front, car.radius);
         let gr = over(logs, z - car.rear, car.radius);
         p.contact = 0.0;
-        let ff = corner(p, Axle::Front, car.share, gf, (gf - p.gf) / h, p.h + a * p.th, p.vh + a * p.w, h);
-        let fr = corner(p, Axle::Rear, 1.0 - car.share, gr, (gr - p.gr) / h, p.h - b * p.th, p.vh - b * p.w, h);
+        let ff = corner(
+            p,
+            Axle::Front,
+            car.share,
+            gf,
+            (gf - p.gf) / h,
+            p.h + a * p.th,
+            p.vh + a * p.w,
+            h,
+        );
+        let fr = corner(
+            p,
+            Axle::Rear,
+            1.0 - car.share,
+            gr,
+            (gr - p.gr) / h,
+            p.h - b * p.th,
+            p.vh - b * p.w,
+            h,
+        );
         p.gf = gf;
         p.gr = gr;
         let body = 1.0 - UNSPRUNG;
@@ -387,7 +444,11 @@ pub fn tick(r: &mut Race, inputs: &[u32], dt: f64) {
         let fire = key & 16 != 0;
         let button = p.config.button;
         let gas = if button { fire } else { up };
-        let shift = if button || fire { b2f(up) - b2f(down) } else { 0.0 };
+        let shift = if button || fire {
+            b2f(up) - b2f(down)
+        } else {
+            0.0
+        };
         let top = if i % 2 == 1 { 82.0 } else { 72.0 };
         if p.config.manual {
             if shift != 0.0 && Some(shift) != p.last {
@@ -413,7 +474,8 @@ pub fn tick(r: &mut Race, inputs: &[u32], dt: f64) {
         let steer = b2f(key & 8 != 0) - b2f(key & 4 != 0);
         let bend = curve(distance(i, p.z));
         if !p.air {
-            p.dx += (steer * 10.0 * grip - (bend * p.v * p.v * 0.095) / grip - p.dx) * js_min(1.0, dt * 10.0 * grip);
+            p.dx += (steer * 10.0 * grip - (bend * p.v * p.v * 0.095) / grip - p.dx)
+                * js_min(1.0, dt * 10.0 * grip);
         }
         p.x = clamp(p.x + dt * p.dx * js_min(1.0, p.v / 10.0), -8.0, 8.0);
         let edge = p.x.abs();
@@ -448,7 +510,12 @@ pub fn tick(r: &mut Race, inputs: &[u32], dt: f64) {
         p.time -= dt;
         let gate_end = (p.gate + 1) as f64 * 600.0;
         let crossing = p.z >= gate_end;
-        let remain = p.time + if crossing && p.v != 0.0 { (p.z - gate_end) / p.v } else { 0.0 };
+        let remain = p.time
+            + if crossing && p.v != 0.0 {
+                (p.z - gate_end) / p.v
+            } else {
+                0.0
+            };
         let pickup = i == 6
             && !p.air
             && items.iter().any(|o| {
