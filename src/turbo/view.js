@@ -428,25 +428,22 @@ export async function renderer(canvas, configs, start, report, tube) {
   }
   // The CRT tube is the topmost layer: every finished frame drives its beam.
   const show = draw
-  // Frame pacing for split screen: an average display interval above 17.5 ms
-  // means both views no longer fit in a frame; below 16.9 ms with one view
-  // per frame there is room for both again.
+  // Frame pacing for split screen: two display intervals in a row above
+  // 17.5 ms mean both views no longer fit in a frame. Then the views take
+  // turns; after 20 calm seconds both are tried again for a moment.
   let busy = false,
-    interval = 16.7,
+    slow = 0,
     previous = 0,
     alone = 0
   draw = (r, local) => {
     const t0 = performance.now()
     if (split && previous) {
-      interval += (Math.min(100, t0 - previous) - interval) * 0.05
-      if (!busy && interval > 17.5) {
+      const gap = t0 - previous
+      slow = gap > 17.5 && gap < 100 ? slow + 1 : 0
+      if (!busy && slow >= 2) {
         busy = true
         alone = 0
-      } else if (busy && interval < 16.9 && ++alone > 240) {
-        // Try both views again after four calm seconds.
-        busy = false
-        interval = 16.7
-      }
+      } else if (busy && ++alone > 1200) busy = false
     }
     previous = t0
     show(r, local)

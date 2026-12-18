@@ -28,7 +28,7 @@ Obraz liczą równolegle poziome pasy, każdy w osobnym wątku (do 4), i każdy 
 
 ## Wydajność
 
-Kampania używa profilu Low ze Strady, z zasięgiem drogi i lasu ograniczonym do zasięgu odbić (267 m), bo dalej i tak wszystko zakrywa mgła etapu. Przy dwóch graczach jedna sonda otoczenia obsługuje oba auta. Każdy widok ma własny cień słońca, własny komplet roślinności i własne odbicie drogi. Odbicia obu widoków odświeżają się na zmianę, tak jak w adaptacyjnym trybie Strady. Gdy auta są ponad 60 m od siebie albo gdy GPU nie mieści obu widoków w jednej klatce (średni odstęp klatek powyżej 17,5 ms), widoki rysują się na zmianę po 30 Hz, a ekran i kineskop zostają przy 60 Hz. Po czterech spokojnych sekundach gra znów próbuje rysować oba widoki w każdej klatce. Fragmenty trasy i pasy drogi obu graczy zostają w pamięci. HUD przebudowuje się 30 razy na sekundę i tylko po zmianie tekstu.
+Kampania używa profilu Low ze Strady, z zasięgiem drogi i lasu ograniczonym do zasięgu odbić (267 m), bo dalej i tak wszystko zakrywa mgła etapu. Przy dwóch graczach jedna sonda otoczenia obsługuje oba auta. Każdy widok ma własny cień słońca, własny komplet roślinności i własne odbicie drogi. Odbicia obu widoków odświeżają się na zmianę, tak jak w adaptacyjnym trybie Strady. Gdy auta są ponad 60 m od siebie albo gdy GPU nie mieści obu widoków w jednej klatce (dwie klatki z rzędu dłuższe niż 17,5 ms), widoki rysują się na zmianę po 30 Hz, a ekran i kineskop zostają przy 60 Hz. Co 20 sekund gra na chwilę znów próbuje rysować oba widoki w każdej klatce. Fragmenty trasy i pasy drogi obu graczy zostają w pamięci. HUD przebudowuje się 30 razy na sekundę i tylko po zmianie tekstu.
 
 Pomiar: `npm run build`, potem `node tools/turbo-fps.mjs [chromium] [split [both]] [full] [Etap]`.
 
