@@ -364,3 +364,39 @@
   font-weight: normal;
   color: #edf4ff99;
 }
+/* Desktop app only (?desktop): quit link and build version. */
+#turbo #quit {
+  margin-left: 2em;
+}
+#turbo #windowmode {
+  display: block;
+  margin-top: 2vh;
+  font: 15px Arial;
+  color: #edf4ff;
+}
+#turbo #windowmode input {
+  width: auto;
+  padding: 0;
+  margin: 0 0.5em 0 0;
+  accent-color: #dfff53;
+}
+#turbo #promode {
+  display: block;
+  margin-top: 1vh;
+  font: 13px Arial;
+  color: #edf4ff;
+}
+#turbo #promode[hidden] {
+  display: none;
+}
+#turbo #promode select {
+  width: auto;
+  margin-left: 0.5em;
+  padding: 6px;
+}
+#turbo #version {
+  display: block;
+  margin-top: 2vh;
+  opacity: 0.6;
+  letter-spacing: 0.12em;
+}

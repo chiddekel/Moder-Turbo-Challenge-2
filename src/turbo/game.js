@@ -76,6 +76,15 @@ const accent = [
   '#6effa8',
   '#a98bff',
 ]
+// The desktop app (desktop/) loads the game with ?desktop.
+const desktop = new URLSearchParams(location.search).has('desktop')
+// LAN host address on the desktop: each copy serves its own game files, so
+// the guest names the host computer instead of opening the host's page.
+const lanHost = () => {
+  const typed = desktop && document.querySelector('#host')?.value.trim()
+  if (!typed) return location.hostname + ':8787'
+  return /:\d+$/.test(typed) ? typed : typed + ':8787'
+}
 export function turbo() {
   document.title = 'Modern Turbo Challenge'
   document.documentElement.lang = 'pl'
@@ -90,8 +99,9 @@ export function turbo() {
  <label>Kontrast <span class="step" role="button" tabindex="0" data-knob="contrast" data-step="-5" aria-label="Kontrast minus">−</span><input type="range" id="contrast" min="0" max="100" step="1"><span class="step" role="button" tabindex="0" data-knob="contrast" data-step="5" aria-label="Kontrast plus">+</span><output></output></label>
  <small>Klawisze: V / B jasność −/+, N / M kontrast −/+</small></div>
  <input id="room" placeholder="Pokój LAN (opcjonalny)" pattern="[a-zA-Z0-9_\\-]{4,32}" title="4–32 znaki, litery łacińskie, cyfry, _ lub -">
+ ${desktop ? '<input id="host" placeholder="IP hosta LAN (puste = ten PC)" maxlength="64" spellcheck="false">' : ''}
  <button>Start　→</button><p id="preview"></p></form>
- <a href="?strada">Jazda swobodna · Passo Sera</a></article></section>`
+ <a href="?strada">Jazda swobodna · Passo Sera</a>${desktop ? '<a href="#" id="quit">Wyjdź z gry</a><label id="windowmode"><input type="checkbox" id="fullscreen"> Pełny ekran (F11)</label><label id="promode" hidden>Pro: rozdzielczość monitora w pełnym ekranie <select id="mode"></select></label><small id="version"></small>' : ''}</article></section>`
   const $ = (s) => document.querySelector('#turbo ' + s),
     panel = $('article'),
     form = $('form'),
@@ -150,6 +160,48 @@ export function turbo() {
   addEventListener('resize', title)
   if (!location.hostname || location.protocol !== 'http:')
     $('#room').hidden = true
+  if (desktop) {
+    const host = $('#host')
+    try {
+      host.value = localStorage.getItem('turbo.lanHost') || ''
+    } catch {}
+    host.onchange = () => {
+      try {
+        localStorage.setItem('turbo.lanHost', host.value.trim())
+      } catch {}
+    }
+    // The shell (desktop/app) answers under /__app/. X-MTC marks the page's
+    // own requests.
+    const shell = (path, body) =>
+      fetch('/__app/' + path, body === undefined ? {} : { method: 'POST', headers: { 'X-MTC': '1' }, body })
+        .then((r) => r.json())
+    const full = $('#fullscreen'),
+      mode = $('#mode')
+    const show = (s) => {
+      full.checked = !!s.fullscreen
+      if (s.version) $('#version').textContent = 'Wersja ' + s.version
+      // Pro full screen: the shell switches the monitor while full screen
+      // and restores the desktop resolution afterwards.
+      if (s.modes?.length) {
+        $('#promode').hidden = false
+        const wanted = ['', ...s.modes]
+        if (mode.options.length !== wanted.length)
+          mode.innerHTML = wanted
+            .map((m) => `<option value="${m}">${m ? m.replace('x', '×') : 'Pulpit (bez zmiany)'}</option>`)
+            .join('')
+        mode.value = s.mode || ''
+      }
+    }
+    mode.onchange = () => shell('mode', mode.value).then(show, () => {})
+    shell('settings').then(show, () => {})
+    full.onchange = () => shell('fullscreen', full.checked ? '1' : '0').then(show, () => {})
+    // F11 is handled by the shell; follow it.
+    addEventListener('resize', () => shell('settings').then(show, () => {}))
+    $('#quit').onclick = (e) => {
+      e.preventDefault()
+      shell('quit', '').catch(() => window.close())
+    }
+  }
   const count = () => $('#drivers').selectedIndex + 1
   const stage = () => decode($('#code').value)
   function preview() {
@@ -348,7 +400,7 @@ export function turbo() {
       return
     }
     show('Pokój LAN', '<p>Oczekiwanie na drugie stanowisko…</p>', 'Anuluj')
-    ws = new WebSocket('ws://' + location.hostname + ':8787/' + room)
+    ws = new WebSocket('ws://' + lanHost() + '/' + room)
     let timer
     ws.onopen = () => {
       ws.send(JSON.stringify({ config, i: start }))
