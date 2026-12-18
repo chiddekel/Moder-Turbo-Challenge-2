@@ -25,7 +25,7 @@ try{
     if(m.type()==='warning')result.warnings.push(m.text().slice(0,360))
   })
   page.on('pageerror',m=>{result.errors.push(String(m));console.error(String(m).slice(0,240))})
-  const url=pathToFileURL(path.resolve(process.env.CANDIDATE?'temp/candidate/Strada.html':'play/Strada.html'))
+  const url=pathToFileURL(path.resolve(process.env.CANDIDATE?'temp/candidate/ModernTurboChallenge.html':'play/ModernTurboChallenge.html'))
   url.searchParams.set('diagnostics','1')
   if(process.env.GL_CHECK){
     await page.addInitScript(()=>{

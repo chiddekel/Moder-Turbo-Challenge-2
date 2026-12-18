@@ -1,0 +1,56 @@
+import {stages,codes} from './src/turbo/race.js'
+import assert from 'node:assert/strict'
+import { chromium, firefox } from 'playwright'
+const browser = process.argv.includes('firefox')
+  ? await firefox.launch()
+  : await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
+try {
+  const page = await browser.newPage({ viewport: { width: 960, height: 600 } })
+  const errors = []
+  page.on('pageerror', (e) => {
+    console.error(e)
+    errors.push(e)
+  })
+  page.on('console', (m) => {
+    if (m.type() === 'error') console.log(m.text().slice(0, 200))
+  })
+  await page.route('http://localhost/**', (r) =>
+    r.fulfill({
+      path:
+        'dist/' +
+        (new URL(r.request().url()).pathname.slice(1) || 'index.html'),
+    }),
+  )
+  await page.goto(
+    process.argv.includes('offline')
+      ? new URL('./play/ModernTurboChallenge.html', import.meta.url).href
+      : 'http://localhost/',
+  )
+  await page.waitForSelector('#turbo form')
+  await page.screenshot({ path: '/tmp/menu.png' })
+  if (process.argv.includes('split'))
+    await page.selectOption('#drivers', { index: 1 })
+  const i=Math.max(0,stages.findIndex(name=>process.argv.includes(name)))
+  await page.fill('#code',codes[i])
+  await page.click('#turbo button', { timeout: 3000 })
+  await page.waitForSelector('#telemetry header, #turbo h2', {
+    timeout: 150000,
+  })
+  if (await page.locator('#turbo h2').count())
+    throw Error(await page.innerText('article'))
+  await page.keyboard.down('ArrowUp')
+  await page.waitForTimeout(1700)
+  assert.equal(
+    await page.locator('#telemetry section').count(),
+    process.argv.includes('split') ? 2 : 1,
+  )
+  assert.match(await page.locator('#telemetry').innerText(), new RegExp(stages[i], "i"))
+  assert.deepEqual(errors, [])
+  console.log(await page.innerText('#telemetry'))
+  await page.screenshot({ path: '/tmp/mtch-'+stages[i]+(process.argv.includes('split')?'-split':'')+'.png', timeout: 60000 })
+  await page.keyboard.press('F10')
+  await page.waitForSelector('h2', { timeout: 30000 })
+  assert.equal(await page.locator('h2').innerText(), 'Pauza')
+} finally {
+  await browser.close()
+}

@@ -33,7 +33,7 @@ try{
     if(m.type()==='warning')result.warnings.push(m.text().slice(0,360))
   })
   page.on('pageerror',m=>{result.errors.push(String(m));console.error(String(m).slice(0,240))})
-  const url=web??pathToFileURL(path.resolve(process.env.CANDIDATE?'temp/candidate/Strada.html':'play/Strada.html'))
+  const url=web??pathToFileURL(path.resolve(process.env.CANDIDATE?'temp/candidate/ModernTurboChallenge.html':'play/ModernTurboChallenge.html'))
   url.searchParams.set('diagnostics','1')
   page.on('response',resp=>{if(resp.status()>=400)result.errors.push(resp.status()+' '+new URL(resp.url()).pathname)})
   await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:20000})

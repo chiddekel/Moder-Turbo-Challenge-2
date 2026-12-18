@@ -37,9 +37,11 @@ export class Landscape {
     }
   }
   contains(kind,index){
-    const step=index-this.at
+    const step=Math.min(Math.abs(index-this.at),Math.abs(index-(this.secondaryIndex??this.at)))
     if(kind==='soil')return Math.abs(step)<=1
-    return step>=-this.rear&&step<=(kind==='grove'?this.forest:this.ahead)
+    const reach=kind==='grove'?this.forest:this.ahead
+    const other=this.secondaryIndex??this.at
+    return (index>=this.at-this.rear&&index<=this.at+reach)||(index>=other-this.rear&&index<=other+reach)
   }
   warm(at){
     if(at===this.at)return

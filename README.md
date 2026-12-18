@@ -1,3 +1,5 @@
+**Nowy tryb domyślny · [Turbo Challenge — uruchomienie, sterowanie, LAN i wyniki QA](TURBO.md)**
+
 # STRADA · Passo Sera
 
 **[Play Strada in your browser](https://strada-passo-sera.lexn8.chatgpt.site/)** · [Quick start](#development) · [Film notes](FILMS.md) · [MIT license](LICENSE)
@@ -8,7 +10,7 @@ One continuous mountain road, 24 km (14.9 mi) from Lago di Sera to the lighthous
 
 ## First drive
 
-Open the link above or double-click `play/Strada.html` in the offline edition. A current desktop browser with WebGL 2, graphics acceleration and gzip decompression is recommended. The first launch loads the landscape and compiles shaders. The gallery of nine in-game photographs closes as soon as the first frame is ready.
+Open the link above or double-click `play/ModernTurboChallenge.html` in the offline edition. A current desktop browser with WebGL 2, graphics acceleration and gzip decompression is recommended. The first launch loads the landscape and compiles shaders. The gallery of nine in-game photographs closes as soon as the first frame is ready.
 
 Press **W** to set off. Browser audio starts with an input. Press **Esc** for **Change car**, **Route**, **Photo mode**, **Controls**, **Settings**, **Road race** and **Time trial**. Race and trial rules limit some actions after launch.
 
