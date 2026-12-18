@@ -1,0 +1,17 @@
+[package]
+name = "modern-turbo-challenge"
+description = "Modern Turbo Challenge desktop app: the web game in embedded Chromium (CEF) with a built-in LAN host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+cef.workspace = true
+turbo-lan.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tiny_http = "0.12"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = { version = "0.14", features = ["randr"] }
