@@ -2,7 +2,30 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import WebSocket from 'ws'
-import { serve } from '../server/turbo.mjs'
+import { EventEmitter } from 'node:events'
+import { spawn } from 'node:child_process'
+import { serve as serveNode } from '../server/turbo.mjs'
+// TURBO_LAN_BIN=desktop/target/release/turbo-lan runs the same scenarios
+// against the Rust host used by the desktop app.
+function serve(port, host) {
+  if (!process.env.TURBO_LAN_BIN) return serveNode(port, host)
+  const server = new EventEmitter()
+  const child = spawn(process.env.TURBO_LAN_BIN, ['--host', host, '--port', String(port)], {
+    stdio: ['ignore', 'pipe', 'inherit'],
+  })
+  let address
+  child.stdout.setEncoding('utf8').on('data', (line) => {
+    const match = /listening .*:(\d+)/.exec(line)
+    if (match && !address) {
+      address = { port: Number(match[1]) }
+      server.emit('listening')
+    }
+  })
+  server.address = () => address
+  server.clients = new Set()
+  server.close = () => child.kill()
+  return server
+}
 test(
   'AT-08 BR-20 both clients agree after timeout',
   { timeout: 32000 },
