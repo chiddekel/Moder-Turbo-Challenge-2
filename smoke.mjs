@@ -65,8 +65,11 @@ try {
   console.log(await page.innerText('#telemetry'))
   await page.screenshot({ path: '/tmp/mtch-'+stages[i]+(process.argv.includes('split')?'-split':'')+'.png', timeout: 60000 })
   await page.keyboard.press('F10')
-  await page.waitForSelector('h2', { timeout: 30000 })
-  assert.equal(await page.locator('h2').innerText(), 'Pauza')
+  await page.waitForSelector('#pausemenu h2', { timeout: 30000 })
+  assert.equal(await page.locator('#pausemenu h2').innerText(), 'Pauza')
+  // Esc closes the pause menu and the race goes on.
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('#pausemenu', { state: 'hidden', timeout: 10000 })
 } finally {
   await browser.close()
 }

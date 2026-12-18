@@ -160,6 +160,12 @@ export function turbo() {
   addEventListener('resize', title)
   if (!location.hostname || location.protocol !== 'http:')
     $('#room').hidden = true
+  // The shell (desktop/app) answers under /__app/. X-MTC marks the page's
+  // own requests.
+  const shell = (path, body) =>
+    fetch('/__app/' + path, body === undefined ? {} : { method: 'POST', headers: { 'X-MTC': '1' }, body })
+      .then((r) => r.json())
+  const quitGame = () => shell('quit', '').catch(() => window.close())
   if (desktop) {
     const host = $('#host')
     try {
@@ -170,11 +176,6 @@ export function turbo() {
         localStorage.setItem('turbo.lanHost', host.value.trim())
       } catch {}
     }
-    // The shell (desktop/app) answers under /__app/. X-MTC marks the page's
-    // own requests.
-    const shell = (path, body) =>
-      fetch('/__app/' + path, body === undefined ? {} : { method: 'POST', headers: { 'X-MTC': '1' }, body })
-        .then((r) => r.json())
     const full = $('#fullscreen'),
       mode = $('#mode')
     const show = (s) => {
@@ -199,7 +200,7 @@ export function turbo() {
     addEventListener('resize', () => shell('settings').then(show, () => {}))
     $('#quit').onclick = (e) => {
       e.preventDefault()
-      shell('quit', '').catch(() => window.close())
+      quitGame()
     }
   }
   const count = () => $('#drivers').selectedIndex + 1
@@ -225,6 +226,67 @@ export function turbo() {
     last = 0,
     bank = 0
   const held = new Set()
+  // Pause menu in the middle of the screen: Esc, F10, P or the pad's Start.
+  const pause = document.createElement('div')
+  pause.id = 'pausemenu'
+  pause.hidden = true
+  pause.setAttribute('role', 'dialog')
+  pause.setAttribute('aria-modal', 'true')
+  pause.setAttribute('aria-label', 'Pauza')
+  pause.innerHTML = `<div><small>MODERN TURBO CHALLENGE</small><h2>Pauza</h2><nav>
+ <button data-a="resume">Wznów</button>
+ <button data-a="reset">Nowa próba</button>
+ <button data-a="menu">Menu główne</button>
+ ${desktop ? '<button data-a="quit">Wyjdź z gry</button>' : ''}</nav>
+ <p>Esc · Wznów　 ↑ ↓ · Wybór　 Enter · OK</p></div>`
+  document.querySelector('#turbo').append(pause)
+  const choices = [...pause.querySelectorAll('button')]
+  const choose = (a) => {
+    if (a === 'resume') action('pause')
+    else if (a === 'reset') action('reset')
+    else if (a === 'menu') location.assign('?')
+    else if (a === 'quit') quitGame()
+  }
+  for (const b of choices) {
+    b.onclick = () => choose(b.dataset.a)
+    b.onmouseenter = () => b.focus()
+  }
+  const step = (d) => {
+    const i = choices.indexOf(document.activeElement)
+    choices[(i + d + choices.length) % choices.length].focus()
+  }
+  const activate = () => (choices.includes(document.activeElement) ? document.activeElement : choices[0]).click()
+  function openPause() {
+    held.clear()
+    pause.hidden = false
+    choices[0].focus()
+  }
+  function closePause() {
+    if (pause.hidden) return
+    pause.hidden = true
+    document.activeElement?.blur()
+  }
+  // Pad buttons pressed last frame, to act on presses only.
+  let padWas = 0
+  function padMenu() {
+    let pad
+    try {
+      pad = [...(navigator.getGamepads?.() || [])].find(Boolean)
+    } catch {
+      return
+    }
+    if (!pad) return
+    const now = [9, 0, 1, 12, 13].reduce((v, n, k) => v | (pad.buttons[n]?.pressed << k), 0)
+    const hit = now & ~padWas
+    padWas = now
+    if (hit & 1 && !r.done) action('pause')
+    else if (r.paused && !pause.hidden) {
+      if (hit & 2) activate()
+      else if (hit & 4) action('pause')
+      else if (hit & 8) step(-1)
+      else if (hit & 16) step(1)
+    }
+  }
   function action(a) {
     if (ws) {
       ws.send(JSON.stringify({ action: a }))
@@ -242,10 +304,23 @@ export function turbo() {
     if (a === 'next') r = next(r)
   }
   onkeydown = (e) => {
-    if (!r || e.repeat) return
+    if (!r) return
+    // Held arrows keep moving through the pause menu; nothing else repeats.
+    const menu = r.paused && !pause.hidden
+    if (e.repeat && !(menu && /^Arrow|^Key[WS]$/.test(e.code))) return
     if (['F10', 'KeyP', 'Escape', 'Space', ...layouts[0]].includes(e.code))
       e.preventDefault()
-    if (e.code === 'Escape') action('reset')
+    if (menu) {
+      if (['Escape', 'F10', 'KeyP'].includes(e.code)) action('pause')
+      else if (['ArrowUp', 'KeyW'].includes(e.code)) step(-1)
+      else if (['ArrowDown', 'KeyS'].includes(e.code)) step(1)
+      else if (['Enter', 'NumpadEnter', 'Space'].includes(e.code)) {
+        e.preventDefault()
+        activate()
+      }
+      return
+    }
+    if (e.code === 'Escape') action(r.done ? 'reset' : 'pause')
     else if (['F10', 'KeyP'].includes(e.code)) action('pause')
     else held.add(e.code)
   }
@@ -287,6 +362,7 @@ export function turbo() {
     hudScreen = ''
   function frame(now) {
     if (!r) return
+    padMenu()
     const dt = Math.max(0, Math.min(1, (now - last) / 1000))
     last = now
     if (!ws) {
@@ -303,9 +379,11 @@ export function turbo() {
     if (screen !== shown) {
       if (mode !== 'drive') $('#telemetry').innerHTML = hud = ''
       shown = screen
-      if (r.paused)
-        show('Pauza', '<p>F10 · Wznów　 Esc · Nowa próba</p>', 'Wznów', 'pause')
-      else if (r.done) {
+      closePause()
+      if (r.paused) {
+        panel.hidden = true
+        openPause()
+      } else if (r.done) {
         const more = r.pass && r.i < 7
         const results = r.players
           .map((p) => {
