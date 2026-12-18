@@ -227,7 +227,8 @@ export function turbo() {
     last = 0,
     bank = 0
   const held = new Set()
-  // Pause menu in the middle of the screen: Esc, F10, P or the pad's Start.
+  // Menu in the middle of the screen: Esc, F10, P or the pad's Start. In
+  // the race it pauses; over the results it only comes and goes.
   const pause = document.createElement('div')
   pause.id = 'pausemenu'
   pause.hidden = true
@@ -242,8 +243,10 @@ export function turbo() {
  <p>Esc · Wznów　 ↑ ↓ · Wybór　 Enter · OK</p></div>`
   document.querySelector('#turbo').append(pause)
   const choices = [...pause.querySelectorAll('button')]
+  const [heading, hint] = ['h2', 'p'].map((t) => pause.querySelector(t))
+  const back = () => (r.paused ? action('pause') : closePause())
   const choose = (a) => {
-    if (a === 'resume') action('pause')
+    if (a === 'resume') back()
     else if (a === 'reset') action('reset')
     else if (a === 'menu') location.assign('?')
     else if (a === 'quit') quitGame()
@@ -259,6 +262,11 @@ export function turbo() {
   const activate = () => (choices.includes(document.activeElement) ? document.activeElement : choices[0]).click()
   function openPause() {
     held.clear()
+    const racing = !r.done
+    heading.textContent = racing ? 'Pauza' : 'Menu'
+    choices[0].textContent = racing ? 'Wznów' : 'Wróć'
+    hint.textContent = `Esc · ${racing ? 'Wznów' : 'Wróć'}　 ↑ ↓ · Wybór　 Enter · OK`
+    pause.setAttribute('aria-label', heading.textContent)
     pause.hidden = false
     choices[0].focus()
   }
@@ -280,10 +288,10 @@ export function turbo() {
     const now = [9, 0, 1, 12, 13].reduce((v, n, k) => v | (pad.buttons[n]?.pressed << k), 0)
     const hit = now & ~padWas
     padWas = now
-    if (hit & 1 && !r.done) action('pause')
-    else if (r.paused && !pause.hidden) {
+    if (hit & 1) r.done ? (pause.hidden ? openPause() : back()) : action('pause')
+    else if (!pause.hidden) {
       if (hit & 2) activate()
-      else if (hit & 4) action('pause')
+      else if (hit & 4) back()
       else if (hit & 8) step(-1)
       else if (hit & 16) step(1)
     }
@@ -346,12 +354,12 @@ export function turbo() {
   onkeydown = (e) => {
     if (!r) return
     // Held arrows keep moving through the pause menu; nothing else repeats.
-    const menu = r.paused && !pause.hidden
+    const menu = !pause.hidden
     if (e.repeat && !(menu && /^Arrow|^Key[WS]$/.test(e.code))) return
     if (['F10', 'KeyP', 'Escape', 'Space', ...layouts[0]].includes(e.code))
       e.preventDefault()
     if (menu) {
-      if (['Escape', 'F10', 'KeyP'].includes(e.code)) action('pause')
+      if (['Escape', 'F10', 'KeyP'].includes(e.code)) back()
       else if (['ArrowUp', 'KeyW'].includes(e.code)) step(-1)
       else if (['ArrowDown', 'KeyS'].includes(e.code)) step(1)
       else if (['Enter', 'NumpadEnter', 'Space'].includes(e.code)) {
@@ -360,7 +368,8 @@ export function turbo() {
       }
       return
     }
-    if (e.code === 'Escape') action(r.done ? 'reset' : 'pause')
+    // Over the results Esc opens the menu too, never a restart.
+    if (e.code === 'Escape') r.done ? openPause() : action('pause')
     else if (['F10', 'KeyP'].includes(e.code)) action('pause')
     else held.add(e.code)
   }
