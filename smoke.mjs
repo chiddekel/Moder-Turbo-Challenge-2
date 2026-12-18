@@ -1,11 +1,18 @@
 import {stages,codes} from './src/turbo/race.js'
 import assert from 'node:assert/strict'
 import { chromium, firefox } from 'playwright'
-const browser = process.argv.includes('firefox')
-  ? await firefox.launch()
-  : await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
+// `node smoke.mjs desktop` drives the running desktop app (desktop/) through
+// its DevTools port: launch it with --remote-debugging-port=9333 first.
+const desktop = process.argv.includes('desktop')
+const browser = desktop
+  ? await chromium.connectOverCDP(process.env.CDP || 'http://127.0.0.1:9333')
+  : process.argv.includes('firefox')
+    ? await firefox.launch()
+    : await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
 try {
-  const page = await browser.newPage({ viewport: { width: 960, height: 600 } })
+  const page = desktop
+    ? browser.contexts()[0].pages()[0]
+    : await browser.newPage({ viewport: { width: 960, height: 600 } })
   const errors = []
   page.on('pageerror', (e) => {
     console.error(e)
@@ -21,7 +28,16 @@ try {
         (new URL(r.request().url()).pathname.slice(1) || 'index.html'),
     }),
   )
-  await page.goto(
+  if (desktop) {
+    await page.reload()
+    console.log(
+      await page.evaluate(() => {
+        const gl = document.createElement('canvas').getContext('webgl2')
+        const info = gl?.getExtension('WEBGL_debug_renderer_info')
+        return 'WebGL2: ' + (info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl ? 'yes' : 'NO')
+      }),
+    )
+  } else await page.goto(
     process.argv.includes('offline')
       ? new URL('./play/ModernTurboChallenge.html', import.meta.url).href
       : 'http://localhost/',

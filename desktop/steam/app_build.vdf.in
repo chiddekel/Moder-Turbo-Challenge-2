@@ -1,0 +1,12 @@
+"AppBuild"
+{
+	"AppID" "@APPID@"
+	"Desc" "Modern Turbo Challenge @VERSION@"
+	"ContentRoot" "@DEPOT_DIR@"
+	"BuildOutput" "@OUT@/output"
+	"SetLive" "@BRANCH@"
+	"Depots"
+	{
+		"@DEPOTID@" "@OUT@/depot_build_@DEPOTID@.vdf"
+	}
+}

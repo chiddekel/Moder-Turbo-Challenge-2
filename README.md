@@ -1,4 +1,4 @@
-**Nowy tryb domyślny · [Turbo Challenge — uruchomienie, sterowanie, LAN i wyniki QA](TURBO.md)**
+**Nowy tryb domyślny · [Turbo Challenge — uruchomienie, sterowanie, LAN i wyniki QA](TURBO.md)** · **[Wersja desktop / Steam Deck (Rust + Chromium)](desktop/README.md)**
 
 # STRADA · Passo Sera
 
