@@ -9,6 +9,7 @@ import {
   model,
   stages,
   gates,
+  starts,
 } from './race.js'
 import { renderer } from './view.js'
 import { crt } from './crt.js'
@@ -287,6 +288,45 @@ export function turbo() {
       else if (hit & 16) step(1)
     }
   }
+  // After the finish line (or the clock) the car is not frozen: it drives on
+  // by itself behind the results. View only: scores, ranks and the LAN host
+  // never see it.
+  const cruise = new Map()
+  let coast = 0
+  const CRUISE = 24, // m/s, about 86 km/h
+    LANE = 1.6
+  function autopilot(r, dt) {
+    for (const id of cruise.keys())
+      if (!r.players[id]?.end) cruise.delete(id)
+    coast = r.done ? coast + dt : 0
+    if (!cruise.size && !r.players.some((p) => p.end)) return r
+    const players = r.players.map((p) => {
+      if (!p.end) return p
+      let c = cruise.get(p.id)
+      if (!c) cruise.set(p.id, (c = { z: p.z, x: p.x, v: p.v, end: 0 }))
+      // Stay on the modelled 24 km road; slow down before its end.
+      c.end ||= Math.min(p.z + 3000, 23800 - starts[r.i])
+      const goal = c.end - c.z < 120 ? 0 : CRUISE
+      c.v += (goal - c.v) * Math.min(1, dt * (goal ? 0.6 : 2))
+      const dx = (LANE - c.x) * 1.2
+      c.x += dx * dt
+      c.z = Math.min(c.end, c.z + c.v * dt)
+      const top = r.i % 2 ? 82 : 72,
+        gear = Math.max(1, Math.min(6, 1 + Math.floor((c.v * 6) / top)))
+      return {
+        ...p,
+        z: c.z,
+        x: c.x,
+        v: c.v,
+        dx,
+        gear,
+        rpm: Math.round(900 + 7100 * Math.min(1, c.v / ((top * gear) / 6))),
+        brake: goal ? 0 : 1,
+        skid: false,
+      }
+    })
+    return { ...r, t: r.t + coast, players }
+  }
   function action(a) {
     if (ws) {
       ws.send(JSON.stringify({ action: a }))
@@ -408,10 +448,12 @@ export function turbo() {
         )
       } else panel.hidden = true
     }
-    audio(r, local)
+    const view = autopilot(r, r.paused ? 0 : dt),
+      seen = view.players.slice(offset, offset + config.length)
+    audio(view, seen)
     // The HUD is DOM: rebuild it at 30 Hz, and only when its text changed.
     hudFrame ^= 1
-    if (mode === 'drive') draw(r, local)
+    if (mode !== 'pause') draw(view, seen)
     if (mode === 'drive' && (hudFrame || shown !== hudScreen)) {
       hudScreen = shown
       const html = local
