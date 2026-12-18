@@ -296,9 +296,9 @@
   letter-spacing: 0.08em;
 }
 
-/* The CRT tube (src/turbo/crt.js) styles its own layers. With the tube
-   on, the sharp picture only feeds the beam. */
-#turbo.crt canvas:not(.glow, #mask) {
+/* The still CRT tube (src/turbo/crt.js) styles its own canvas. With it
+   on, the game canvas stays hidden until the race draws the tube. */
+#turbo.crt canvas:not(.glow) {
   visibility: hidden;
 }
 #turbo {

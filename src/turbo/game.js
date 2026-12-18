@@ -105,7 +105,7 @@ export function turbo() {
     )
   // The tube has been running since the loading screen: it moves onto the
   // title, whose poster becomes its signal. The menu stays above the
-  // picture and under the slot mask.
+  // picture. In the race the game draws the tube itself.
   const tube = crt()
   for (const name of ['brightness', 'contrast']) {
     const knob = $('#' + name),

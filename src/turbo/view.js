@@ -1,7 +1,7 @@
 import { Renderer } from '../renderer.js'
 import { Motor } from '../motor.js'
 import { SunCache } from '../sun-cache.js'
-import { Group } from 'three'
+import { Group, NearestFilter, WebGLRenderTarget } from 'three'
 import { habitatData, Nature } from '../nature.js'
 import { Riva } from '../riva.js'
 import { readRiva } from '../riva-records.js'
@@ -17,7 +17,7 @@ import { Drive } from '../drive.js'
 import { climate } from '../climate.js'
 import { distance, objects, pose, race } from './race.js'
 import { RouteProps } from './route-props.js'
-import { stats } from './crt.js'
+import { COLUMNS, ROWS, screen, stats } from './crt.js'
 
 const paint = [1, 6, 2, 4]
 // Arcade chase camera: far back on a long lens so the body stays compact,
@@ -242,13 +242,6 @@ function mirrors(game) {
 
 export async function renderer(canvas, configs, start, report, tube) {
   const split = configs.length === 2
-  const output = split ? document.createElement('canvas') : canvas
-  if (split) {
-    canvas.style.height = '50%'
-    canvas.style.opacity = '0'
-    canvas.after(output)
-  }
-  const context = split ? output.getContext('2d', { alpha: false }) : null
   const game = new Renderer(canvas, (v) =>
     report(
       'Wczytywanie krajobrazu · ' + Math.min(95, Math.round(v * 100)) + '%',
@@ -316,29 +309,27 @@ export async function renderer(canvas, configs, start, report, tube) {
   })
   const props = new RouteProps(game.scene)
   let current = -1
-  function fit() {
+  // Strada sizes its frame from the canvas's CSS box: it is given the
+  // 512x384 (512x192) box for that, then the canvas covers the screen at
+  // device resolution for the tube.
+  function resize() {
     const dpr = devicePixelRatio || 1
     const rows = split ? lines / 2 : lines
-    const h = rows / dpr
-    const w = cols / dpr
     Object.assign(canvas.style, {
-      width: w + 'px',
-      height: h + 'px',
-      transformOrigin: '0 0',
-      transform: split ? '' : `scale(${innerWidth / w},${innerHeight / h})`,
-      imageRendering: 'pixelated',
+      width: cols / dpr + 'px',
+      height: rows / dpr + 'px',
+      transform: '',
+      opacity: '',
     })
-    output.style.imageRendering = 'pixelated'
-  }
-  function resize() {
-    fit()
     game.resize()
+    Object.assign(canvas.style, { width: '100%', height: '100%' })
+    game.r.setSize(
+      Math.round(innerWidth * dpr),
+      Math.round(innerHeight * dpr),
+      false,
+    )
     game.camera.aspect = innerWidth / (split ? innerHeight / 2 : innerHeight)
     game.camera.updateProjectionMatrix()
-    if (split) {
-      output.width = canvas.width
-      output.height = canvas.height * 2
-    }
   }
   addEventListener('resize', resize)
   resize()
@@ -375,7 +366,34 @@ export async function renderer(canvas, configs, start, report, tube) {
     }
     shading = j
   }
-  if (split) tube.stack(2)
+  // The video signal: Strada's last pass (the film) writes each view into
+  // its rows of a 512x384 texture instead of the screen. The tube then
+  // draws that texture to the screen in the same GPU context.
+  const signal = new WebGLRenderTarget(COLUMNS, ROWS, {
+    minFilter: NearestFilter,
+    magFilter: NearestFilter,
+    depthBuffer: false,
+    generateMipmaps: false,
+  })
+  let slot = 0
+  const finish = game.optics.finish.bind(game.optics)
+  game.optics.finish = (r) => {
+    const target = r.setRenderTarget
+    r.setRenderTarget = function (to, ...rest) {
+      if (to === null) {
+        const rows = split ? ROWS / 2 : ROWS
+        signal.viewport.set(0, split ? (1 - slot) * rows : 0, COLUMNS, rows)
+        to = signal
+      }
+      return target.call(this, to, ...rest)
+    }
+    try {
+      finish(r)
+    } finally {
+      r.setRenderTarget = target
+    }
+  }
+  const face = screen(game.r.getContext())
   let draw = function (r, local) {
     const { i, t } = r
     if (current !== i) {
@@ -414,16 +432,8 @@ export async function renderer(canvas, configs, start, report, tube) {
         game.probeMark = state.d
       }
       props.update(i, p, t, items)
+      slot = j
       game.draw(state, t, null, false)
-      if (!split) continue
-      // With the tube on, it samples each view directly. The 2D composite
-      // (a GPU readback per view) is only needed for the sharp picture.
-      if (tube.on()) tube.grab(canvas, j)
-      else
-        createImageBitmap(canvas).then((view) => {
-          context.drawImage(view, 0, j * canvas.height)
-          view.close()
-        })
     }
   }
   // The CRT tube is the topmost layer: every finished frame drives its beam.
@@ -447,8 +457,15 @@ export async function renderer(canvas, configs, start, report, tube) {
     }
     previous = t0
     show(r, local)
-    if (split) tube.send()
-    else tube.feed(canvas)
+    // The tube (or, switched off, the sharp picture) on the screen.
+    face(
+      game.r.properties.get(signal.texture).__webglTexture,
+      canvas.width,
+      canvas.height,
+      tube.knobs(),
+      !tube.on(),
+    )
+    game.r.resetState()
     stats.draw++
     stats.drawMs += performance.now() - t0
   }
@@ -456,6 +473,7 @@ export async function renderer(canvas, configs, start, report, tube) {
   await new Promise((resolve) => setTimeout(resolve, 0))
   const preview = race(start, configs)
   draw(preview, preview.players)
+  tube.live()
   // Pay first-frame shader compilation before the player clock starts.
   game.r.getContext().finish()
   return draw
