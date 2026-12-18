@@ -14,6 +14,11 @@ const WINDOWED_SIZE: Size = Size {
     width: 1280,
     height: 800,
 };
+/// The menu needs this much; there is no maximum.
+const MINIMUM_SIZE: Size = Size {
+    width: 640,
+    height: 400,
+};
 /// Window managers drop state requests for windows not mapped yet.
 const MAPPED_DELAY_MS: i64 = 250;
 
@@ -100,6 +105,10 @@ wrap_window_delegate! {
         fn preferred_size(&self, _view: Option<&mut View>) -> Size {
             WINDOWED_SIZE
         }
+
+        fn minimum_size(&self, _view: Option<&mut View>) -> Size {
+            MINIMUM_SIZE
+        }
     }
 
     impl PanelDelegate {}
@@ -136,6 +145,21 @@ wrap_window_delegate! {
                 Some(browser) => browser.host().map_or(1, |host| host.try_close_browser()),
                 None => 1,
             }
+        }
+
+        // cef-rs defaults these to 0 (C++ CEF to 1). A window that may not
+        // resize gets min = max size hints, and window managers such as
+        // GNOME's then refuse full screen.
+        fn can_resize(&self, _window: Option<&mut Window>) -> i32 {
+            1
+        }
+
+        fn can_maximize(&self, _window: Option<&mut Window>) -> i32 {
+            1
+        }
+
+        fn can_minimize(&self, _window: Option<&mut Window>) -> i32 {
+            1
         }
 
         fn window_runtime_style(&self) -> RuntimeStyle {
