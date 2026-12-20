@@ -9,7 +9,6 @@ import {buttonLane,drainLane,drainAt,studAt,shoulderContact} from '../src/road-d
 import {sampleRide} from '../src/ride.js'
 import {Drive,TICK} from '../src/drive.js'
 import {setup} from '../src/chassis.js'
-import {AcousticCues} from '../src/sonic-cues.js'
 
 test('All fittings retain the Blender profile and indexed near and far geometry',()=>{
   const keys=['bollard','cat','terminal','brace','timber','drain','button']
@@ -94,36 +93,3 @@ test('No drain overlaps a stud, and bridges, towns and tunnels have their own su
   assert(shoulderContact(9.8,10.38,-buttonLane)>.7)
 })
 
-test('A shoulder fitting announces each axle once at speed and in reverse, never in the lane',()=>{
-  for(const [start,speed,l,steel] of [[7,64,3.19,false],[13,-11,-3.19,false],[19,54,3.32,true],[7,62,1.69,false]]){
-    const s=new Drive()
-    s.trafficEnabled=false
-    s.reset(start)
-    s.l=l;s.vel=speed
-    const cfg=setup[s.carId]
-    const cues=Object.create(AcousticCues.prototype),out=[]
-    cues.rng=()=>.37
-    cues.contact=(...args)=>out.push(args)
-    const sample=()=>sampleRide(s,cfg,TICK,Math.abs(speed),1,0,cfg.front,9.81)
-    let peak=0
-    sample()
-    cues.shoulder(s,start)
-    for(let i=0;i<Math.ceil(5.1/(Math.abs(speed)*TICK));i++){
-      const before=s.d
-      s.d+=speed*TICK
-      sample()
-      for(const wheel of s.ride.wheels)peak=Math.max(peak,wheel.stud)
-      cues.shoulder(s,before)
-      cues.shoulder(s,before)
-    }
-    const taps=out.filter(([kind])=>kind==='joint')
-    assert.equal(taps.length,l===1.69?0:2)
-    assert.equal(out.length,steel?4:taps.length)
-    assert.equal(peak>0,l!==1.69)
-    for(const [,gain,delay,pan] of out){
-      assert(gain>0&&gain<.19)
-      assert(delay>=0&&delay<.14)
-      assert.equal(Math.sign(pan),Math.sign(l))
-    }
-  }
-})

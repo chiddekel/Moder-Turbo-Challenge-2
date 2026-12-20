@@ -3,7 +3,7 @@ import { crt } from './crt.js'
 import { localize } from './i18n.js'
 
 const load = document.getElementById('load')
-if (load && location.search !== '?strada' && !globalThis.__tube) {
+if (load && !globalThis.__tube) {
   localize(document)
   const tube = crt()
   tube.attach(load, null)
