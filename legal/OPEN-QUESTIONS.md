@@ -59,13 +59,25 @@ Priority: **P1** = blocks publication or a likely licence breach today · **P2**
 26. **P2 — LAN host on all interfaces.** The desktop edition listens on `0.0.0.0:8787` without encryption or authentication by default (`desktop/app/src/lan.rs`). The EULA discloses this, but consider product changes: opt-in hosting, or a visible notice on first start. Linux firewalls on SteamOS may prompt or block. (Security review is running separately.)
 27. **P3 — Steam features.** No Steamworks SDK is linked (no Steam crate), so no achievements, cloud saves or Steam data use by the Game. Update the EULA if Steamworks is added later.
 
-## I. EULA contents still to decide
+## I. EULA contents (version 0.2)
 
-28. **P2 — Governing law and courts.** Placeholder in section 15 (likely Polish law if the publisher is in Poland). Consumer protection of the player's country always applies.
-29. **P2 — Prevailing language.** Decide whether English or Polish prevails; for Polish consumers, Polish text may be required to be at least equally binding.
-30. **P2 — Right of withdrawal wording.** For digital content in the EU, the right of withdrawal ends only if the consumer expressly consented to immediate performance and acknowledged the loss of the right. Steam's purchase flow and refund policy usually cover this; counsel to confirm the wording in section 14.
-31. **P3 — Content-creator policy.** Decide whether to add an explicit policy allowing streaming and monetised videos (EULA section 8 placeholder).
-32. **P3 — Age rating and health warnings.** Consider adding a photosensitive-epilepsy warning (the game has flashing CRT effects, `src/turbo/crt.js`), and check whether an age-rating questionnaire (Steam / IARC) is required.
+Decided by the owner on 2026-12-20: the publisher is a natural person in Poland; the EULA describes the actual licence state (code and original assets stay MIT; the EULA does not narrow MIT rights).
+
+Resolved in EULA 0.2 (both languages):
+28. **Governing law and courts:** Polish law; consumers keep the mandatory law and courts of their country of residence (sections 15–16).
+29. **Prevailing language:** both versions equally binding; where they differ, the meaning more favourable to the consumer applies (section 16).
+30. **Right of withdrawal and refunds:** left to the seller. On Steam, Valve sells the Game, so the EULA states that price, payment, refunds and withdrawal are handled by Valve (section 2). Counsel to confirm.
+31. **Content-creator policy:** streaming and monetised videos allowed within MIT and third-party licences (section 8).
+32. **Health warning:** photosensitivity warning added (section 10). Age rating (Steam/IARC questionnaire) still to check.
+33. **Consumer-unsafe terms removed:** the licence is no longer "revocable" at will (termination only for serious breach after at least 14 days' notice, section 12); "as is" and the liability cap now apply only to non-consumers (sections 13–14); liability for intentional damage is never excluded (art. 473 §2 KC); unilateral changes are limited to listed valid reasons with 14 days' notice and a right to stop using the update (section 16); complaints answered within 14 days (cf. art. 7a of the Consumer Rights Act).
+34. **GDPR notice:** an Article 13/14 notice for the private drive relay is now in section 9 (closes item 25 once the placeholders are filled).
+
+Still open:
+35. **P1 — Publisher data.** A trader must give name, address and e-mail to consumers. Decide whether the correspondence address can differ from the home address, and whether the Steam sales are carried out as a business (registered sole proprietorship or "działalność nierejestrowana"): this decides the tax ID line in section 1 and whether the publisher is a "trader" for consumer law. Ask an accountant.
+36. **P1 — Show the EULA in Steamworks.** Configure the EULA in Steamworks (custom EULA shown before first launch) and link it on the store page, so that it is provided before the contract as section 1 says. Ship `legal/EULA*.md` in the depot (`licenses/`).
+37. **P2 — Data transfer basis.** Confirm Cloudflare's transfer mechanism (EU–US Data Privacy Framework and/or SCCs in its DPA) and accept Cloudflare's DPA for the account that runs the relay; fill section 9.
+38. **P2 — Privacy in the web edition.** Make the section 9 notice reachable from the hosted web edition before the private drive is used (e.g. a "Privacy" link next to the private-drive start).
+39. **P3 — No EU ODR link.** The EU online dispute resolution platform was closed in 2025 (Regulation (EU) 2024/3228), so the EULA no longer refers to it; section 15 points to Polish out-of-court options instead. Counsel to confirm the current UOKiK wording.
 
 ---
 
@@ -75,6 +87,6 @@ Priority: **P1** = blocks publication or a likely licence breach today · **P2**
 2. Fix compliance gaps 6–8 (CEF licence file, Rust crate notices, notices in `dist/`) and add `legal/` files to the depot (item 9). These are code changes, not done in this draft.
 3. Replace or clear the CC BY-SA trailer tracks (item 14); record licences of all trailer music (item 15).
 4. Confirm asset provenance (items 13, 20–24).
-5. Write the privacy notice for the web edition (item 25).
+5. Fill and publish the privacy notice in EULA section 9 (items 34, 37, 38).
 6. Fill all `[TO FILL]` / `[DO UZUPEŁNIENIA]` placeholders.
 7. **Have a qualified lawyer review the EULA (EN and PL), the notices and the privacy notice before publication.**
