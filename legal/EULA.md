@@ -8,7 +8,7 @@
 
 This End User License Agreement ("Agreement") is between:
 
-- **[TO FILL: publisher's full name; address for correspondence in Poland; e-mail address; and, if the sale is carried out as a business, the tax identification number (NIP) and business register entry]** ("we", "us", "the Publisher"); and
+- **[TO FILL: publisher's full name (as the developer/publisher shown on Steam); contact e-mail address; address for correspondence (a correspondence address is enough, it need not be a home address); and only if the publisher has a registered business, its tax identification number (NIP) and CEIDG entry]** ("we", "us", "the Publisher"); and
 - **you**, the person who installs, opens or plays the game.
 
 It applies to the video game **Modern Turbo Challenge** in all editions we distribute: the desktop edition for Linux/SteamOS distributed on Steam, the web edition played in a browser, and the offline single-file HTML edition, together with updates, patches and documentation we supply (together, "the Game").

@@ -8,7 +8,7 @@
 
 Niniejsza Umowa licencyjna użytkownika końcowego („Umowa”) zostaje zawarta pomiędzy:
 
-- **[DO UZUPEŁNIENIA: imię i nazwisko wydawcy; adres do korespondencji w Polsce; adres e-mail; a jeżeli sprzedaż jest prowadzona w ramach działalności gospodarczej — NIP i wpis do CEIDG]** („my”, „nas”, „Wydawca”); oraz
+- **[DO UZUPEŁNIENIA: imię i nazwisko wydawcy (tak jak deweloper/wydawca widnieje na Steam); adres e-mail do kontaktu; adres do korespondencji (wystarczy adres korespondencyjny, nie musi to być adres zamieszkania); a tylko jeżeli wydawca ma zarejestrowaną działalność — NIP i wpis do CEIDG]** („my”, „nas”, „Wydawca”); oraz
 - **Tobą**, czyli osobą, która instaluje, uruchamia lub gra w grę.
 
 Umowa dotyczy gry wideo **Modern Turbo Challenge** we wszystkich wydaniach, które rozpowszechniamy: wydania desktopowego dla systemu Linux/SteamOS dystrybuowanego na platformie Steam, wydania internetowego uruchamianego w przeglądarce oraz wydania offline w postaci pojedynczego pliku HTML, wraz z aktualizacjami, poprawkami i dokumentacją, które dostarczamy (łącznie „Gra”).
