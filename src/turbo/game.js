@@ -82,6 +82,7 @@ export function turbo() {
  <div class="monitor"><b>${t('monitor')}</b>
  ${knob('brightness', 'brightness')}
  ${knob('contrast', 'contrast')}
+ ${knob('age', 'tvAge')}
  <small>${t('knobKeys')}</small></div>
  <input id="room" placeholder="${t('lanRoom')}" pattern="[a-zA-Z0-9_\\-]{4,32}" title="${t('roomRule')}">
  ${desktop ? `<input id="host" placeholder="${t('lanHost')}" maxlength="64" spellcheck="false">` : ''}
@@ -103,7 +104,7 @@ export function turbo() {
   // title, whose poster becomes its signal. The menu stays above the
   // picture. In the race the game draws the tube itself.
   const tube = crt()
-  for (const name of ['brightness', 'contrast']) {
+  for (const name of ['brightness', 'contrast', 'age']) {
     const knob = $('#' + name),
       shown = knob.parentNode.querySelector('output')
     knob.value = shown.textContent = tube.knobs()[name]
