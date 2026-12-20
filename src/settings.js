@@ -48,8 +48,6 @@ export const groups=[
 ]
 export function lockReason(app,key){
   const s=app.state,event=s.racing||s.competing
-  if(s.pair&&['weather','sky'].includes(key))return 'Set by host'
-  if(s.pair&&['traffic','rival','cinematic'].includes(key))return 'Private drive'
   if(event&&['traffic','cinematic'].includes(key)||s.competing&&key==='rival')return s.racing?'Off in trial':'Off in race'
   if(key==='cinematic'&&app.reducedMotion.matches)return 'Reduced motion'
   if(key==='reach'&&app.prefs.steering===1)return 'Slider only'

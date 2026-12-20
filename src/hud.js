@@ -42,7 +42,6 @@ export class HUD{
         <div class="routeUnit">
           <div class="objectiveTitle"><span id="place"></span><span class="trackRule"><i id="progress"></i></span></div>
           <div class="nextLeg">`+waypoint+`<span id="next"></span><span id="remain">4.0 km</span></div>
-          <div id="partner" hidden></div>
           <div class="now" id="now" role="status"></div>
         </div>
       </div>
@@ -69,7 +68,6 @@ export class HUD{
         <span id="units">km/h</span>
         <div class="assists"><span id="abs">ABS</span><span id="driveMode">Tour</span><span id="tcs">TCS</span></div>
       </div>
-      <strong id="duoCount" hidden aria-live="polite"></strong>
       <button class="signal" id="signal" aria-live="polite" data-do="recover" hidden disabled></button>
       `+touchLayout()
     this.chart=new Chart()
@@ -95,12 +93,6 @@ export class HUD{
     this.root.querySelector('.instruments').hidden=p.camera===4
     this.dialVisible=p.camera!==4
     this.nextMap=0
-  }
-  peer(value){
-    const partner=$('partner')
-    text(partner,value)
-    partner.hidden=!value
-    if(!value)$('duoCount').hidden=true
   }
   toast(value,seconds=2){
     text($('now'),value)

@@ -1,5 +1,4 @@
 // Starts the CRT tube on the loading screen, before the game itself loads.
-// The portable edition inlines this file ahead of its packed payload.
 import { crt } from './crt.js'
 import { localize } from './i18n.js'
 

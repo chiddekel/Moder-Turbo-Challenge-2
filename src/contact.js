@@ -220,13 +220,6 @@ function solve(a,b,{nx,ny,depth,x,y},railSide,rails,station){
   const dx=b?nx*depth*.5:0,dy=b?ny*depth*.5:0
   const {point,normal}=local(a,x+dx,y+dy,nx,ny)
   const other=b?local(b,bx-dx,by-dy,-nx,-ny):null
-  if(b?.s.remote&&s.pair?.host){
-    // Solve the pair once in the host's clock. Carry the reaction impulse
-    // in the other car's body frame so the guest can apply it after a turn.
-    s.pair.strike(b.s,other,point,normal,
-      (b.c*jx+b.r*jy)*mb,(-b.r*jx+b.c*jy)*mb,
-      impulse,friction,speedTangent,closing,max(0,energyBefore-kinetic(a)-kinetic(b)))
-  }
   const side=railSide||(abs(normal[0])>.34?sign(normal[0]):sign(point[0])||1)
   const energyJ=max(0,energyBefore-kinetic(a)-(b?kinetic(b):0))
   s.notifyContact({

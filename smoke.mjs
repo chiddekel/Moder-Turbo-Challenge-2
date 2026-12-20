@@ -37,11 +37,7 @@ try {
         return 'WebGL2: ' + (info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl ? 'yes' : 'NO')
       }),
     )
-  } else await page.goto(
-    process.argv.includes('offline')
-      ? new URL('./play/ModernTurboChallenge.html', import.meta.url).href
-      : 'http://localhost/',
-  )
+  } else await page.goto('http://localhost/')
   await page.waitForSelector('#turbo form')
   await page.screenshot({ path: '/tmp/menu.png' })
   if (process.argv.includes('split'))

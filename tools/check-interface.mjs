@@ -2,9 +2,9 @@
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {previewDrive} from './drive-preview.mjs'
+import {previewStatic} from './static-preview.mjs'
 import assert from 'node:assert/strict'
-const web=await previewDrive({root:process.env.WEB_ROOT||'dist'})
+const web=await previewStatic({root:process.env.WEB_ROOT||'dist'})
 const folder=resolve('temp',process.env.CHECK||'interface')
 mkdirSync(folder,{recursive:true})
 const failures=[]
@@ -77,25 +77,6 @@ try{
    await act('controls')
    await capture('controls')
    await act('back')
-   await act('lobby')
-   await capture('join')
-   await check('join','.panel .stack')
-   // The preview has a fresh, disposable host pass. Production credentials
-   // never enter a test page or a screenshot.
-   await p.evaluate(host=>{app.duo.host=host;app.duo.joinForm=false;app.duo.refresh(true)},web.host)
-   await check('host','.panel .stack')
-   await act('duo-create')
-   await p.waitForFunction(()=>!!document.querySelector('.roomCode'))
-   await capture('invite')
-   await check('invitation','.panel .stack')
-   const info=await p.evaluate(()=>{
-     const box=node=>document.querySelector(node).getBoundingClientRect()
-     const qr=box('.scan'),code=box('.roomCode'),clip=box('.lobbyBody')
-     return {size:qr.width,above:clip.top-qr.top,below:qr.bottom-clip.bottom,code:code.right-clip.right}
-   })
-   if(info.size<134||info.above>2||info.below>2||info.code>2)failures.push([width,'invitation',info])
-   await act('duo-cancel')
-   await p.evaluate(()=>{app.duo.host='';app.duo.joinForm=true})
    await act('resume')
    if(mobile){
      await p.evaluate(()=>{app.prefs.gearbox=1;app.applyPrefs()})

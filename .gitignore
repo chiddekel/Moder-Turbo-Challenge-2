@@ -7,9 +7,7 @@ dist/
 *.log
 *.zip
 
-play/
 references/
-sites/
 media/*
 !media/Strada.png
 .env
@@ -22,4 +20,3 @@ Thumbs.db
 *.mkv
 *.wav
 *.tar
-STRADA-Privat.html

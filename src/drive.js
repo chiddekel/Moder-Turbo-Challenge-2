@@ -66,7 +66,6 @@ export class Drive {
     this.rpm=clamp(this.setRatio(true),955,this.maxRPM)
   }
   reset(distance=0,mode=this.mode){
-    if(mode!=='pair')this.pair=null
     const d=mode==='race'?0:clamp(distance,0,LENGTH)
     this.hitHistory.clear()
     this.rails=new RailHistory()
@@ -88,12 +87,11 @@ export class Drive {
   recover(){
     if(this.finished)return
     this.hitHistory.clear()
-    this.pair?.resetCar()
     const penalty=this.racing&&this.started&&!this.wrecked?3:0
     this.penalty+=penalty
     // Search backwards, never skip metres of the timed course. Stay in
     // the forward lane and clear both wrecks and following traffic.
-    const l=this.pair?.host?-1.786:1.786
+    const l=1.786
     let d=this.d
     for(let i=0;i<21;i++){
       const occupied=this.nearby.some(t=>{
@@ -171,7 +169,6 @@ export class Drive {
       this.throttle=0
     }
     this.contact=data
-    if(!wasWrecked)this.pair?.rail?.(data,this.time)
     this.hitTimer=data.traffic ? .42:.364
     this.hitHistory.set(key,{until:this.time+this.hitTimer,deltaV:data.deltaV})
     this.damage=max(this.damage,data.force)
@@ -240,7 +237,7 @@ export class Drive {
       this.updateTraffic(h)
       for(const other of this.nearby){
         if(abs(other.d-this.d)>5.49)break
-        if(!other.finished&&(!other.remote||this.pair?.solid))vehicleContact(this,other)
+        if(!other.finished)vehicleContact(this,other)
       }
       barrierContact(this)
       this.lat=this.vel*sin(this.yaw)+this.sideVel*cos(this.yaw)
