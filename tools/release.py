@@ -1,68 +1,72 @@
-"""Assemble the editable edition without any local profiles or film footage."""
+"""Build the source archive of the Steam (desktop) edition.
+
+This is the "complete corresponding source" offered in section 17 of the
+EULA: the game, the Rust desktop app, asset generators, tests, build and
+packaging scripts and the legal notices. Run it for every Steam release and
+keep the archive for at least three years:
+
+    python3 tools/release.py      ->  desktop/out/source/ModernTurboChallenge-<version>-source.zip
+
+Only files tracked by git are included, so no local profiles, captures,
+credentials or build output can enter the archive. The CEF/Chromium source
+is not bundled; legal/OPEN-QUESTIONS.md item 40 says how to keep it.
+"""
 from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 import os
+import re
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-FOLDERS = {
-    'src': ('.js', '.css'),
-    'tests': ('.js',),
-    'server': ('.js', '.sql'),
-    'art': ('.blend', '.py'),
-    'tools': ('.py', '.mjs', '.ps1'),
-    'brand': ('.html', '.svg'),
-    'public': ('.bin', '.car', '.png', '.mp3', '.webp'),
-}
-SINGLE = ('README.md', 'FILMS.md', 'LICENSE', '.gitattributes', 'media/Strada.png',
-          'THREE-LICENSE.txt', 'QR-LICENSE.txt', 'package.json',
-          'package-lock.json', 'index.html', 'inspection.html', '.gitignore')
+STORED = ('.png', '.webp', '.blend', '.bin', '.car')
+# Folders and files of the shipped product and its sources.
+INCLUDE = ('src/', 'tests/', 'art/', 'tools/', 'brand/', 'public/', 'desktop/', 'legal/',
+           'index.html', 'inspection.html', 'smoke.mjs', 'package.json', 'package-lock.json',
+           'README.md', 'TURBO.md', 'LICENSE', 'THREE-LICENSE.txt', '.gitattributes', '.gitignore')
+
+
+def version():
+    text = (ROOT / 'desktop' / 'Cargo.toml').read_text()
+    return re.search(r'^version = "([^"]+)"', text, re.M).group(1)
 
 
 def inputs():
-    for name in SINGLE:
-        yield ROOT / name
-    for name, extensions in FOLDERS.items():
-        folder = ROOT / name
-        for item in sorted(folder.rglob('*')):
-            if item.is_symlink() or item.is_dir() or item.suffix.lower() not in extensions:
-                continue
-            if any(part.startswith('.') or part == '__pycache__' for part in item.relative_to(folder).parts):
-                continue
-            assert folder in item.resolve().parents
-            yield item
+    listed = subprocess.run(['git', 'ls-files', '-z'], cwd=ROOT, check=True, capture_output=True).stdout
+    for rel in sorted(p for p in listed.decode().split('\0') if p):
+        if not any(rel == i or (i.endswith('/') and rel.startswith(i)) for i in INCLUDE):
+            continue
+        path = ROOT / rel
+        if path.is_symlink() or not path.is_file():
+            continue
+        assert ROOT in path.resolve().parents
+        yield rel, path
 
 
 def main():
-    (ROOT / 'play').mkdir(exist_ok=True)
-    target = ROOT / 'play' / 'Strada-source.zip'
+    name = 'ModernTurboChallenge-%s-source' % version()
+    out = ROOT / 'desktop' / 'out' / 'source'
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / (name + '.zip')
     tmp = target.with_suffix('.partial')
-    counts, checksums = {}, {}
+    checksums = {}
     with ZipFile(tmp, 'w', compression=ZIP_DEFLATED, compresslevel=6) as archive:
-        for path in inputs():
-            rel = path.relative_to(ROOT).as_posix()
-            name = 'Strada/' + rel
-            assert name not in checksums
+        for rel, path in inputs():
             data = path.read_bytes()
-            checksums[name] = sha256(data).hexdigest()
-            ext = path.suffix.lower()
-            counts[ext] = counts.get(ext, 0) + 1
-            if ext in ('.png', '.webp', '.blend', '.mp3'):
-                archive.writestr(name, data, compress_type=ZIP_STORED)
-            else:
-                archive.writestr(name, data)
-        manifest = ''.join(v + '  ' + k[7:] + '\n' for k, v in sorted(checksums.items()))
-        archive.writestr('Strada/SHA256SUMS', manifest)
+            entry = name + '/' + rel
+            checksums[entry] = sha256(data).hexdigest()
+            archive.writestr(entry, data, compress_type=ZIP_STORED if path.suffix.lower() in STORED else ZIP_DEFLATED)
+        manifest = ''.join(v + '  ' + k[len(name) + 1:] + '\n' for k, v in sorted(checksums.items()))
+        archive.writestr(name + '/SHA256SUMS', manifest)
     with ZipFile(tmp, 'r') as archive:
         assert len(archive.namelist()) == len(checksums) + 1
-        assert archive.read('Strada/SHA256SUMS').decode() == manifest
-        for name, digest in checksums.items():
-            assert sha256(archive.read(name)).hexdigest() == digest
-        assert counts['.blend'] >= 26 and counts['.car'] >= 9
-        assert all('Strada/public/plates/%s.webp' % i in checksums for i in range(1, 10))
+        for entry, digest in checksums.items():
+            assert sha256(archive.read(entry)).hexdigest() == digest
+        for required in ('desktop/Cargo.lock', 'desktop/app/src/main.rs', 'desktop/steam/build.sh',
+                         'src/turbo/game.js', 'LICENSE', 'legal/EULA.md'):
+            assert name + '/' + required in checksums, required
     os.replace(tmp, target)
-    print(target.name, len(checksums), 'verified files,', target.stat().st_size, 'bytes')
-    print(counts)
+    print(target.relative_to(ROOT), len(checksums), 'verified files,', target.stat().st_size, 'bytes')
 
 
 if __name__ == '__main__':

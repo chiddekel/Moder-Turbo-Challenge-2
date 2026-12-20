@@ -1,4 +1,4 @@
-//! LAN race host, a port of `server/turbo.mjs`.
+//! LAN race host for Modern Turbo Challenge (originally ported from a Node host).
 //!
 //! Each WebSocket path `/<room>` is a room for two stations with one or two
 //! drivers each. When both stations have sent `{config, i}` the host runs

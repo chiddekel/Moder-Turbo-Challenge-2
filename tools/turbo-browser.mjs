@@ -1,6 +1,6 @@
 import { firefox } from 'playwright'
 import assert from 'node:assert/strict'
-import { serve } from '../server/turbo.mjs'
+import { serve } from './lan-host.mjs'
 import { once } from 'node:events'
 import { preview } from 'vite'
 // Firefox renders on the GPU here. Two Chromium instances on SwiftShader

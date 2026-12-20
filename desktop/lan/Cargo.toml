@@ -1,6 +1,6 @@
 [package]
 name = "turbo-lan"
-description = "LAN race host for Modern Turbo Challenge, a port of server/turbo.mjs"
+description = "LAN race host for Modern Turbo Challenge"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

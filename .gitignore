@@ -9,7 +9,6 @@ dist/
 
 references/
 media/*
-!media/Strada.png
 .env
 .env.*
 .DS_Store

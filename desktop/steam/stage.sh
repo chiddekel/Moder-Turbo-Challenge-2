@@ -23,10 +23,20 @@ for l in pl en-US; do put "$cef/locales/$l.pak" "$out/locales/$l.pak"; done
 put "$game" "$out/game"
 cp "$here/launch.sh" "$out/launch.sh"
 cp "$here/icon.png" "$out/icon.png"
+# Licence notices and the EULA. Every file is required: binary
+# distribution of MIT, BSD, Apache-2.0 and LGPL code must carry them.
+[[ -f $cef/CREDITS.html ]] || { echo "no Chromium CREDITS.html in $cef" >&2; exit 1; }
+cef_licence=$cef/LICENSE.txt; [[ -f $cef_licence ]] || cef_licence=$root/legal/CEF-LICENSE.txt
+for f in "$root/LICENSE" "$root/THREE-LICENSE.txt" "$cef_licence" "$root/legal/RUST-CRATES-LICENSES.txt" \
+  "$root/legal/THIRD-PARTY-NOTICES.md" "$root/legal/EULA.md" "$root/legal/EULA.pl.md"; do
+  [[ -f $f ]] || { echo "missing licence file $f" >&2; exit 1; }
+done
 cp "$root/LICENSE" "$out/licenses/LICENSE.txt"
-cp "$root/THREE-LICENSE.txt" "$root/QR-LICENSE.txt" "$out/licenses/"
-[[ -e $cef/CREDITS.html ]] && cp "$cef/CREDITS.html" "$out/licenses/Chromium-CREDITS.html"
-[[ -e $cef/LICENSE.txt ]] && cp "$cef/LICENSE.txt" "$out/licenses/CEF-LICENSE.txt"
+cp "$root/THREE-LICENSE.txt" "$root/legal/RUST-CRATES-LICENSES.txt" "$root/legal/THIRD-PARTY-NOTICES.md" "$out/licenses/"
+cp "$cef_licence" "$out/licenses/CEF-LICENSE.txt"
+cp "$cef/CREDITS.html" "$out/licenses/Chromium-CREDITS.html"
+cp "$root/legal/EULA.md" "$out/EULA.txt"
+cp "$root/legal/EULA.pl.md" "$out/EULA-pl.txt"
 chmod +x "$out/modern-turbo-challenge" "$out/launch.sh"
 # CEF ships libcef.so with symbols (~1.4 GB); stripped it is a fraction.
 if [[ $mode != --link ]] && command -v strip >/dev/null; then

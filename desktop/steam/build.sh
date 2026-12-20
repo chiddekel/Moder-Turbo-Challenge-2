@@ -23,6 +23,8 @@ echo "== Modern Turbo Challenge $version"
 
 echo "== game (Vite build)"
 (cd "$root" && npm ci --no-audit --no-fund && npm test && npm run build)
+# Licence texts of the linked Rust crates, refreshed from Cargo.lock.
+(cd "$root" && python3 tools/rust-notices.py)
 # The sim parity test replays traces of the JS simulation; the container
 # holds only desktop/ (and no Node), so record them here.
 mkdir -p "$desktop/out"
