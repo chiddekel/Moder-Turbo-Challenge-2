@@ -79,6 +79,9 @@ Still open:
 38. **P2 — Privacy in the web edition.** Make the section 9 notice reachable from the hosted web edition before the private drive is used (e.g. a "Privacy" link next to the private-drive start).
 39. **P3 — No EU ODR link.** The EU online dispute resolution platform was closed in 2025 (Regulation (EU) 2024/3228), so the EULA no longer refers to it; section 15 points to Polish out-of-court options instead. Counsel to confirm the current UOKiK wording.
 
+40. **P1 — Be able to honour the source offer (EULA section 17).** For each released version, archive for at least three years: the exact Git commit of the Game, the build scripts, and the exact CEF/Chromium version used (CEF `151.3.12+gd9cea67`, Chromium `151.0.7922.47`) with its source archive or a stable link, so that LGPL corresponding source can be supplied. Tag each release in Git. If the repository is published, fill the URL in section 17. Also partly answers item 10.
+41. **P2 — Authorship notices in mods and copies.** EULA section 17 asks mod authors to keep all notices and to credit "Leonxlnx and Strada contributors". Make this easy: ship `licenses/` and `THIRD-PARTY-NOTICES.md` next to the game files (items 6–9), and keep the copyright line in `LICENSE` accurate (item 2).
+
 ---
 
 ## Recommended next steps (in order)

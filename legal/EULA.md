@@ -1,6 +1,6 @@
 # Modern Turbo Challenge — End User License Agreement (EULA)
 
-**Draft version 0.2 — 2026-12-20. Drafted for a publisher who is a natural person based in Poland. Not yet reviewed by a lawyer. Do not publish until every `[TO FILL: ...]` item is completed and the text has been reviewed (see `legal/OPEN-QUESTIONS.md`).**
+**Draft version 0.3 — 2026-12-20. Drafted for a publisher who is a natural person based in Poland. Not yet reviewed by a lawyer. Do not publish until every `[TO FILL: ...]` item is completed and the text has been reviewed (see `legal/OPEN-QUESTIONS.md`).**
 
 ---
 
@@ -30,6 +30,7 @@ This is important, so we put it before everything else.
 - **The Game's own source code and original assets are open source.** They are released under the **MIT License** (file `LICENSE`, shipped in `licenses/LICENSE.txt`), copyright "Leonxlnx and Strada contributors". According to the project documentation, this covers the code, the original 3D models, textures, in-game music and the Blender scenes and generators.
 - **The Game also contains third-party open-source software**, including three.js, QR Code Generator, Rust libraries, and the Chromium Embedded Framework with Chromium and its components. Each is listed with its licence in `THIRD-PARTY-NOTICES.md` and the files in the `licenses/` folder.
 - **Nothing in this Agreement limits, replaces or adds conditions to any right you have under the MIT License or any other open-source licence** that covers a part of the Game. You do not need to accept this Agreement to exercise those rights. If a provision of this Agreement conflicts with such a licence for the part it covers, the open-source licence wins for that part. In particular, the restrictions in section 5 do not apply to anything you are allowed to do under an open-source licence, including copying, modifying and redistributing MIT-licensed material, and modifying or reverse-engineering components covered by the GNU Lesser General Public License (for example, parts of Chromium) as that licence permits.
+- **Source code and mods.** You can get the complete source code of the Game on request, and mods are welcome; see section 17.
 - What this Agreement does govern: your use of the Game **as a product we distribute and support**, our online services (section 7), our names and logos (section 4), and our relationship with you (conformity, liability, support, updates).
 
 ## 4. Licence we grant you
@@ -104,7 +105,7 @@ We may provide updates, fixes or new versions, for example through Steam's autom
 
 ## 12. Termination
 
-You may end this Agreement at any time by uninstalling and deleting the Game. We may end the licence in section 4 only if you seriously breach section 5 and, where the breach can be fixed, do not fix it within at least 14 days after we tell you in writing or by e-mail. When it ends, you must stop using the Game edition we distributed to you. Termination does **not** affect any rights you have under the MIT License or other open-source licences (section 3), or rights you have under consumer law. Sections 3, 6, 13, 14 and 16 survive termination.
+You may end this Agreement at any time by uninstalling and deleting the Game. We may end the licence in section 4 only if you seriously breach section 5 and, where the breach can be fixed, do not fix it within at least 14 days after we tell you in writing or by e-mail. When it ends, you must stop using the Game edition we distributed to you. Termination does **not** affect any rights you have under the MIT License or other open-source licences (section 3), or rights you have under consumer law. Sections 3, 6, 13, 14, 16 and 17 survive termination.
 
 ## 13. Conformity and warranty
 
@@ -138,7 +139,33 @@ If you are a consumer in Poland, you may use out-of-court complaint and redress 
 - **Language:** this Agreement is available in English and Polish. Both versions are equally binding. If they differ, the meaning more favourable to the consumer applies.
 - **No waiver:** if we do not enforce a provision, we do not give up our right to enforce it later.
 
-## 17. Contact
+## 17. Source code, authorship and mods
+
+**Written offer of source code.** The Game is built from open-source code. On request, we will give anyone who received the Game from us (including every Steam buyer) the complete corresponding source code of the Game edition they received:
+
+- the Game's own source code and original assets (MIT License), including the build and packaging scripts used to make the Steam edition; and
+- for the third-party open-source components, the exact versions used with their source code or a link to it, and, for components under the GNU Lesser General Public License (for example FFmpeg inside the Chromium Embedded Framework), the complete corresponding source code of those components as that licence requires.
+
+Send your request to the e-mail address in section 18 and say which version of the Game you have. We supply the source code free of charge as a download link; if you ask for a physical medium, we charge no more than our cost of physically making and sending it. This offer is valid for at least three years after we last distribute the version concerned. `[TO FILL: optionally, the URL of a public source repository; where the exact source is published there, a link satisfies this offer]`
+
+**Authorship and attribution.** We respect the authors of every part of the Game. All copyright notices, author credits and licence texts are kept in the Game, in its source code and in `THIRD-PARTY-NOTICES.md`, as each licence requires. Anyone who copies, modifies or redistributes the Game or a part of it must keep them too, in particular:
+
+- **MIT** (the Game, three.js, QR Code Generator, many Rust libraries): include the copyright notice and the licence text in all copies or substantial portions;
+- **BSD** (for example the Chromium Embedded Framework and parts of Chromium): keep the copyright notice, the list of conditions and the disclaimer, and do not use the authors' names to endorse a derived product without permission;
+- **Apache License 2.0** (some Rust libraries): include the licence, keep copyright, patent, trademark and attribution notices and any `NOTICE` file, and mark modified files as changed;
+- **GNU LGPL** (components inside Chromium): keep the notices and provide or offer the corresponding source as that licence requires;
+- **Creative Commons BY / BY-SA** (trailer music, not part of the Game): credit the author, name the licence with a link, indicate changes, and for BY-SA share adaptations under the same licence.
+
+**Mods are welcome.** We encourage you to make and share modifications ("mods"): new cars, tracks, music, rules, translations or tools. Under the MIT License you may use, copy, modify, merge, publish, distribute, sublicense and sell copies of the Game's code and original assets, as long as the MIT copyright and licence notice is included. Beyond what the law and the open-source licences already require, we only ask that you:
+
+1. keep the authorship and licence notices described above, and credit the original authors of the Game ("Leonxlnx and Strada contributors") in your mod;
+2. make clear that your mod is unofficial, for example "a mod for Modern Turbo Challenge"; you may name the Game truthfully, but do not use our logos as your mod's logo or suggest that we endorse it (section 4);
+3. include only third-party material (music, models, fonts, code) that you have the right to use, and credit it as its licence requires;
+4. do not make mods that harm players, for example by containing malware, collecting data without consent, or attacking LAN hosts or our online services (section 5).
+
+**Mods are the responsibility of their authors.** We do not check, support or guarantee mods, and updates to the Game may stop a mod from working. Install mods only from sources you trust and back up your saves first. Players using different versions or mods may not be able to race together over LAN. This does not limit our liability for the Game itself towards consumers (sections 13 and 14).
+
+## 18. Contact
 
 **[TO FILL: publisher's name, address for correspondence, contact e-mail, website, support channel]**
 
@@ -146,4 +173,4 @@ Complaints about the Game (including non-conformity) can be sent to the e-mail a
 
 ---
 
-*Version 0.2 (draft) — 2026-12-20. Applies to Modern Turbo Challenge 1.0.0 and later until replaced.*
+*Version 0.3 (draft) — 2026-12-20. Applies to Modern Turbo Challenge 1.0.0 and later until replaced.*

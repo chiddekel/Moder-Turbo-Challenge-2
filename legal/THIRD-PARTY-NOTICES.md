@@ -10,6 +10,8 @@ This file lists the components that ship with Modern Turbo Challenge (the "Game"
 
 Each component stays under its own licence. Nothing in the Game's EULA limits the rights these licences give you.
 
+**Source code and attribution.** The complete corresponding source code of each edition, including the source of LGPL components inside CEF/Chromium, is available on request under the written offer in section 17 of the EULA. Every copyright notice and author credit listed here must be kept when the Game or a part of it is copied, modified or redistributed, including in mods.
+
 ---
 
 ## 1. The Game itself

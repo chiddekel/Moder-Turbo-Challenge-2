@@ -1,6 +1,6 @@
 # Modern Turbo Challenge — Umowa licencyjna użytkownika końcowego (EULA)
 
-**Projekt, wersja 0.2 — 2026-12-20. Przygotowany dla wydawcy będącego osobą fizyczną z siedzibą w Polsce. Tekst nie był jeszcze sprawdzony przez prawnika. Nie publikować, dopóki wszystkie pozycje `[DO UZUPEŁNIENIA: ...]` nie zostaną uzupełnione, a tekst sprawdzony (zob. `legal/OPEN-QUESTIONS.md`).**
+**Projekt, wersja 0.3 — 2026-12-20. Przygotowany dla wydawcy będącego osobą fizyczną z siedzibą w Polsce. Tekst nie był jeszcze sprawdzony przez prawnika. Nie publikować, dopóki wszystkie pozycje `[DO UZUPEŁNIENIA: ...]` nie zostaną uzupełnione, a tekst sprawdzony (zob. `legal/OPEN-QUESTIONS.md`).**
 
 ---
 
@@ -30,6 +30,7 @@ To ważne, dlatego umieszczamy to przed wszystkim innym.
 - **Własny kod źródłowy Gry i jej oryginalne zasoby są otwarte (open source).** Są udostępnione na **licencji MIT** (plik `LICENSE`, dołączony jako `licenses/LICENSE.txt`), prawa autorskie: „Leonxlnx and Strada contributors”. Zgodnie z dokumentacją projektu obejmuje to kod, oryginalne modele 3D, tekstury, muzykę w grze oraz sceny i generatory Blendera.
 - **Gra zawiera także oprogramowanie open source osób trzecich**, w tym three.js, QR Code Generator, biblioteki języka Rust oraz Chromium Embedded Framework wraz z Chromium i jego komponentami. Każdy z nich jest wymieniony wraz z licencją w pliku `THIRD-PARTY-NOTICES.md` i w plikach folderu `licenses/`.
 - **Żadne postanowienie niniejszej Umowy nie ogranicza, nie zastępuje ani nie uzupełnia o dodatkowe warunki praw, które przysługują Ci na podstawie licencji MIT lub innej licencji open source** obejmującej część Gry. Do korzystania z tych praw nie musisz akceptować niniejszej Umowy. Jeśli postanowienie niniejszej Umowy jest sprzeczne z taką licencją w zakresie objętej nią części, w tym zakresie pierwszeństwo ma licencja open source. W szczególności ograniczenia z punktu 5 nie dotyczą niczego, na co pozwala licencja open source, w tym kopiowania, modyfikowania i rozpowszechniania materiałów na licencji MIT oraz modyfikowania lub inżynierii wstecznej komponentów objętych licencją GNU Lesser General Public License (np. części Chromium) w zakresie, w jakim ta licencja na to pozwala.
+- **Kod źródłowy i mody.** Na żądanie otrzymasz kompletny kod źródłowy Gry, a tworzenie modów jest mile widziane; zob. punkt 17.
 - Niniejsza Umowa reguluje natomiast: korzystanie z Gry **jako produktu, który rozpowszechniamy i wspieramy**, nasze usługi online (punkt 7), nasze nazwy i logotypy (punkt 4) oraz nasze relacje z Tobą (zgodność z umową, odpowiedzialność, wsparcie, aktualizacje).
 
 ## 4. Udzielana licencja
@@ -104,7 +105,7 @@ Możemy dostarczać aktualizacje, poprawki lub nowe wersje, np. przez automatycz
 
 ## 12. Rozwiązanie Umowy
 
-Możesz w każdej chwili zakończyć niniejszą Umowę, odinstalowując i usuwając Grę. Możemy zakończyć licencję z punktu 4 wyłącznie wtedy, gdy poważnie naruszysz punkt 5 i — jeżeli naruszenie da się usunąć — nie usuniesz go w terminie co najmniej 14 dni od naszego wezwania na piśmie lub e-mailem. Po zakończeniu licencji musisz zaprzestać korzystania z wydania Gry, które Ci rozpowszechniliśmy. Rozwiązanie Umowy **nie** narusza praw przysługujących Ci na podstawie licencji MIT lub innych licencji open source (punkt 3) ani praw konsumenckich. Punkty 3, 6, 13, 14 i 16 obowiązują także po rozwiązaniu Umowy.
+Możesz w każdej chwili zakończyć niniejszą Umowę, odinstalowując i usuwając Grę. Możemy zakończyć licencję z punktu 4 wyłącznie wtedy, gdy poważnie naruszysz punkt 5 i — jeżeli naruszenie da się usunąć — nie usuniesz go w terminie co najmniej 14 dni od naszego wezwania na piśmie lub e-mailem. Po zakończeniu licencji musisz zaprzestać korzystania z wydania Gry, które Ci rozpowszechniliśmy. Rozwiązanie Umowy **nie** narusza praw przysługujących Ci na podstawie licencji MIT lub innych licencji open source (punkt 3) ani praw konsumenckich. Punkty 3, 6, 13, 14, 16 i 17 obowiązują także po rozwiązaniu Umowy.
 
 ## 13. Zgodność z umową i rękojmia
 
@@ -138,7 +139,33 @@ Jeśli jesteś konsumentem w Polsce, możesz skorzystać z pozasądowych sposob�
 - **Język:** niniejsza Umowa jest dostępna w języku angielskim i polskim. Obie wersje są jednakowo wiążące. W razie rozbieżności stosuje się znaczenie korzystniejsze dla konsumenta.
 - **Brak zrzeczenia się praw:** jeżeli nie egzekwujemy danego postanowienia, nie oznacza to zrzeczenia się prawa do jego późniejszego egzekwowania.
 
-## 17. Kontakt
+## 17. Kod źródłowy, autorstwo i mody
+
+**Pisemna oferta udostępnienia kodu źródłowego.** Gra jest zbudowana z kodu open source. Na żądanie udostępnimy każdemu, kto otrzymał od nas Grę (w tym każdemu kupującemu na Steam), kompletny odpowiadający kod źródłowy otrzymanego wydania Gry:
+
+- własny kod źródłowy Gry i jej oryginalne zasoby (licencja MIT), w tym skrypty budowania i pakowania użyte do przygotowania wydania Steam; oraz
+- w przypadku komponentów open source osób trzecich — dokładne użyte wersje wraz z ich kodem źródłowym lub odnośnikiem do niego, a w przypadku komponentów na licencji GNU Lesser General Public License (np. FFmpeg w Chromium Embedded Framework) — kompletny odpowiadający kod źródłowy tych komponentów, zgodnie z wymogami tej licencji.
+
+Prośbę wyślij na adres e-mail podany w punkcie 18, podając wersję Gry, którą posiadasz. Kod źródłowy udostępniamy bezpłatnie w formie odnośnika do pobrania; jeśli poprosisz o nośnik fizyczny, pobierzemy opłatę nie wyższą niż nasz koszt jego fizycznego wykonania i wysłania. Oferta jest ważna co najmniej przez trzy lata od ostatniego rozpowszechnienia przez nas danej wersji. `[DO UZUPEŁNIENIA: opcjonalnie adres publicznego repozytorium kodu; jeżeli dokładny kod źródłowy jest tam opublikowany, odnośnik do niego spełnia tę ofertę]`
+
+**Autorstwo i oznaczanie autorów.** Szanujemy autorów każdej części Gry. Wszystkie informacje o prawach autorskich, oznaczenia autorów i teksty licencji są zachowane w Grze, w jej kodzie źródłowym i w pliku `THIRD-PARTY-NOTICES.md`, zgodnie z wymogami każdej licencji. Każdy, kto kopiuje, modyfikuje lub rozpowszechnia Grę lub jej część, również musi je zachować, w szczególności:
+
+- **MIT** (Gra, three.js, QR Code Generator, wiele bibliotek Rust): dołączyć informację o prawach autorskich i tekst licencji do wszystkich kopii lub istotnych części;
+- **BSD** (np. Chromium Embedded Framework i części Chromium): zachować informację o prawach autorskich, listę warunków i wyłączenie odpowiedzialności oraz nie używać nazwisk autorów do promowania produktu pochodnego bez ich zgody;
+- **Apache License 2.0** (niektóre biblioteki Rust): dołączyć licencję, zachować informacje o prawach autorskich, patentach, znakach towarowych i autorstwie oraz ewentualny plik `NOTICE`, a zmienione pliki oznaczyć jako zmienione;
+- **GNU LGPL** (komponenty wewnątrz Chromium): zachować informacje i udostępnić lub zaoferować odpowiadający kod źródłowy zgodnie z wymogami tej licencji;
+- **Creative Commons BY / BY-SA** (muzyka w zwiastunach, niebędąca częścią Gry): oznaczyć autora, podać licencję z odnośnikiem, wskazać wprowadzone zmiany, a w przypadku BY-SA udostępniać utwory zależne na tej samej licencji.
+
+**Zachęcamy do tworzenia modów.** Zachęcamy do tworzenia i udostępniania modyfikacji („modów”): nowych samochodów, tras, muzyki, zasad, tłumaczeń lub narzędzi. Na podstawie licencji MIT możesz używać, kopiować, modyfikować, łączyć, publikować, rozpowszechniać, sublicencjonować i sprzedawać kopie kodu i oryginalnych zasobów Gry, pod warunkiem dołączenia informacji o prawach autorskich i licencji MIT. Poza tym, czego już wymagają prawo i licencje open source, prosimy jedynie, abyś:
+
+1. zachował opisane wyżej informacje o autorstwie i licencjach oraz wskazał w swoim modzie oryginalnych autorów Gry („Leonxlnx and Strada contributors”);
+2. jasno zaznaczył, że Twój mod jest nieoficjalny, np. „mod do gry Modern Turbo Challenge”; możesz zgodnie z prawdą podać nazwę Gry, ale nie używaj naszych logotypów jako logo moda ani nie sugeruj, że go popieramy (punkt 4);
+3. dołączał wyłącznie materiały osób trzecich (muzykę, modele, czcionki, kod), do których masz prawo, i oznaczał je zgodnie z wymogami ich licencji;
+4. nie tworzył modów szkodzących graczom, np. zawierających złośliwe oprogramowanie, zbierających dane bez zgody lub atakujących gospodarzy LAN albo nasze usługi online (punkt 5).
+
+**Za mody odpowiadają ich autorzy.** Nie sprawdzamy, nie wspieramy i nie gwarantujemy modów, a aktualizacje Gry mogą spowodować, że mod przestanie działać. Instaluj mody tylko z zaufanych źródeł i najpierw zrób kopię zapasową zapisów. Gracze korzystający z różnych wersji lub modów mogą nie móc ścigać się razem w sieci LAN. Nie ogranicza to naszej odpowiedzialności wobec konsumentów za samą Grę (punkty 13 i 14).
+
+## 18. Kontakt
 
 **[DO UZUPEŁNIENIA: imię i nazwisko wydawcy, adres do korespondencji, adres e-mail, strona internetowa, kanał wsparcia]**
 
@@ -146,4 +173,4 @@ Reklamacje dotyczące Gry (w tym braku zgodności z umową) można przesyłać n
 
 ---
 
-*Wersja 0.2 (projekt) — 2026-12-20. Dotyczy gry Modern Turbo Challenge 1.0.0 i nowszych do czasu zastąpienia nową wersją.*
+*Wersja 0.3 (projekt) — 2026-12-20. Dotyczy gry Modern Turbo Challenge 1.0.0 i nowszych do czasu zastąpienia nową wersją.*
