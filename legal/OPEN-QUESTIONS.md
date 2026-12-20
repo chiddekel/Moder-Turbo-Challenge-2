@@ -93,3 +93,8 @@ Still open:
 5. Fill and publish the privacy notice in EULA section 9 (items 34, 37, 38).
 6. Fill all `[TO FILL]` / `[DO UZUPEŁNIENIA]` placeholders.
 7. **Have a qualified lawyer review the EULA (EN and PL), the notices and the privacy notice before publication.**
+
+## J. Steam edition only (decided 2026-12-20)
+
+42. **Scope.** Only the Rust desktop edition is released on Steam. EULA 0.4 covers only that edition. The desktop edition sends no data to the publisher: its private-drive mode finds no `/api/drive` on the local server and shows "unavailable" (`src/duo.js`, `desktop/app/src/server.rs`). The GDPR notice for the web relay moved to `legal/PRIVACY-WEB.md` (items 34, 37, 38 now apply to that file, only if the web version stays online). EULA section 9 now covers only e-mail contact with the publisher.
+43. **P3 — Hide private drive in the desktop build.** The desktop menu still offers the private drive, which can only fail there. Hiding it when `?desktop` is set would match the EULA ("not available in the Game") and avoid confusing players.
