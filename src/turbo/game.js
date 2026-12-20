@@ -16,6 +16,7 @@ import { crt } from './crt.js'
 import './game.css'
 import { LANGUAGES, lang, setLang, t, simText } from './i18n.js'
 import { readFrame, esc } from './lan-frame.js'
+import { engineSound } from './engine-sound.js'
 import { drive, lane } from './driver.js'
 
 const layouts = [
@@ -26,48 +27,6 @@ function controls(id) {
   return `<fieldset><legend>${t('driver', { n: id + 1 })} · ${id ? 'WASD / F' : t('arrowsSpace')}</legend>
  <select aria-label="${t('gearbox')}"><option>${t('automatic')}</option><option>${t('manual')}</option></select>
  <select aria-label="${t('throttle')}"><option>${t('gasDirection')}</option><option>${t('gasButton')}</option></select></fieldset>`
-}
-function sound() {
-  const ctx = new AudioContext(),
-    engines = []
-  function tone(freq, type, volume, duration) {
-    const osc = ctx.createOscillator(),
-      gain = ctx.createGain()
-    osc.type = type
-    osc.frequency.value = freq
-    gain.gain.value = volume
-    osc.connect(gain).connect(ctx.destination)
-    osc.start()
-    if (duration) {
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration)
-      osc.stop(ctx.currentTime + duration)
-    }
-    return { osc, gain }
-  }
-  let thunder = -1
-  return (r, local) => {
-    if (r.paused || r.done) {
-      if (ctx.state === 'running') ctx.suspend()
-      return
-    }
-    if (ctx.state === 'suspended') ctx.resume()
-    if (r.i === 7 && Math.floor(r.t / 8) !== thunder) {
-      thunder = Math.floor(r.t / 8)
-      tone(42, 'sawtooth', 0.16, 1.8)
-    }
-    local.forEach((p, j) => {
-      const e = (engines[j] ??= {
-        ...tone(50, 'sawtooth', 0.02),
-        slip: tone(750, 'triangle', 0),
-      })
-      e.gain.gain.value = p.end ? 0 : 0.022
-      e.osc.frequency.value = p.rpm / 38
-      e.slip.gain.gain.value = p.skid && !p.end ? 0.045 : 0
-      if (p.event && p.event !== e.event)
-        tone(p.sound, p.sound === 65 ? 'square' : 'sine', 0.13, 0.42)
-      e.event = p.event
-    })
-  }
 }
 // One accent per stage, read by the HUD and the stage card.
 const accent = [
@@ -581,7 +540,7 @@ export function turbo() {
         button: !!f.children[2].selectedIndex,
       }))
     try {
-      audio = sound()
+      audio = engineSound()
       form
         .querySelectorAll('button, input, select')
         .forEach((el) => (el.disabled = true))
