@@ -15,7 +15,7 @@ import { renderer } from './view.js'
 import { crt } from './crt.js'
 import './game.css'
 import { LANGUAGES, lang, setLang, t, simText } from './i18n.js'
-import { drive } from './driver.js'
+import { drive, lane } from './driver.js'
 
 const layouts = [
   ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'],
@@ -87,10 +87,24 @@ const demo = new URLSearchParams(location.search).has('demo')
 // Frame-by-frame capture for trailers (?capture): no clock, each
 // __mtcStep() call moves the race by exactly 1/30 s and draws once.
 const stepped = new URLSearchParams(location.search).has('capture')
+// Main menu address: keeps ?desktop and the shell's ?lang, so the menu
+// after a race still shows the desktop options.
+const menuUrl = () => {
+  const now = new URLSearchParams(location.search),
+    keep = new URLSearchParams()
+  for (const k of ['desktop', 'lang']) if (now.has(k)) keep.set(k, now.get(k))
+  return '?' + keep.toString().replace(/=(?=&|$)/g, '')
+}
 // LAN host address on the desktop: each copy serves its own game files, so
 // the guest names the host computer instead of opening the host's page.
 const lanHost = () => {
-  const typed = desktop && document.querySelector('#host')?.value.trim()
+  // The title panel (and #host) may already be replaced: fall back to the
+  // address remembered when it was typed.
+  let saved = ''
+  try {
+    saved = localStorage.getItem('turbo.lanHost') || ''
+  } catch {}
+  const typed = desktop && (document.querySelector('#host')?.value ?? saved).trim()
   if (!typed) return location.hostname + ':8787'
   return /:\d+$/.test(typed) ? typed : typed + ':8787'
 }
@@ -260,11 +274,11 @@ export function turbo() {
   document.querySelector('#turbo').append(pause)
   const choices = [...pause.querySelectorAll('button')]
   const [heading, hint] = ['h2', 'p'].map((t) => pause.querySelector(t))
-  const back = () => (r.paused ? action('pause') : closePause())
+  const back = () => (r?.paused ? action('pause') : closePause())
   const choose = (a) => {
     if (a === 'resume') back()
     else if (a === 'reset') action('reset')
-    else if (a === 'menu') location.assign('?')
+    else if (a === 'menu') location.assign(menuUrl())
     else if (a === 'quit') quitGame()
   }
   for (const b of choices) {
@@ -319,6 +333,9 @@ export function turbo() {
   let coast = 0
   const CRUISE = 24, // m/s, about 86 km/h
     LANE = 1.6
+  // Lateral speed that eases a car from x over to its lane, as the traffic
+  // keeps its lane: the after-finish autopilot and ?demo both use it.
+  const towards = (x, goal, rate) => (goal - x) * rate
   function autopilot(r, dt) {
     for (const id of cruise.keys())
       if (!r.players[id]?.end) cruise.delete(id)
@@ -332,7 +349,7 @@ export function turbo() {
       c.end ||= Math.min(p.z + 3000, 23800 - starts[r.i])
       const goal = c.end - c.z < 120 ? 0 : CRUISE
       c.v += (goal - c.v) * Math.min(1, dt * (goal ? 0.6 : 2))
-      const dx = (LANE - c.x) * 1.2
+      const dx = towards(c.x, LANE, 1.2)
       c.x += dx * dt
       c.z = Math.min(c.end, c.z + c.v * dt)
       const top = r.i % 2 ? 82 : 72,
@@ -361,7 +378,7 @@ export function turbo() {
       last = performance.now()
     }
     if (a === 'reset') {
-      r = race(start, config)
+      r = grid(race(start, config))
       bank = 0
       last = performance.now()
     }
@@ -394,11 +411,48 @@ export function turbo() {
     held.clear()
     if (r && !ws && !r.done) r.paused = true
   }
+  // ?demo: drive() picks the lane, gas and gears, but its steering keys (full
+  // lock or none, flicked in every bend) shook the camera. The car keeps its
+  // lane like the traffic instead, with the after-finish autopilot's easing.
+  // With two drivers each keeps to its own side and drifts across it at its
+  // own pace (a slow wander, not a twin), unless traffic sends both aside.
+  const wander = (p, rate, phase) =>
+    Math.sin(r.t * (rate + 0.13 * p.id) + phase * (p.id + 1)) * 0.6 +
+    Math.sin(r.t * (rate * 2.7 + 0.05 * p.id) + 1.7 * p.id) * 0.4
+  function keepLane(held, dt) {
+    const pair = r.players.length > 1
+    for (const p of r.players) {
+      if (p.end || p.air) continue
+      let goal = lane(r, p)
+      if (pair && !goal) goal = (p.id ? -1.1 : 1.1) + 1.2 * wander(p, 0.21, 2.3)
+      const want = Math.max(-6, Math.min(6, towards(held[p.id], goal, 3)))
+      p.dx += (want - p.dx) * Math.min(1, dt * 8)
+      p.x = held[p.id] + p.dx * dt
+    }
+  }
+  // ?demo with two drivers: player 1 starts 4 m ahead of player 2, so the
+  // split screen shows each car from its own place instead of side by side;
+  // pace() then lets the gap breathe without ever closing below 4 m.
+  function grid(r) {
+    if (demo) r.players.forEach((p, j) => (p.z += 4 * (r.players.length - 1 - j)))
+    return r
+  }
+  // Player 2 now and then lifts off; player 1 lifts once the gap grows past
+  // 10 m; player 2 brakes inside 5 m. Gas is key bits 1 and 16, brake 2.
+  function pace(p, k) {
+    const [lead, tail] = r.players
+    if (!tail || lead.end || tail.end) return k
+    const gap = lead.z - tail.z,
+      w = wander(p, 0.17, 1.1)
+    if (p === tail && gap < 5) return (k & ~17) | 2 // brake: keep 4 m
+    const lift = p === tail ? w > 0.85 && p.v > 35 : gap > 10 && w > 0
+    return lift ? k & ~17 : k
+  }
   function keys() {
     if (demo)
       return config.map((_, j) => {
         const p = r.players[offset + j]
-        return p && !p.end ? drive(r, p) : 0
+        return p && !p.end ? pace(p, drive(r, p) & ~12) : 0
       })
     let pads = []
     try {
@@ -424,7 +478,7 @@ export function turbo() {
   }
   function show(title, description, label, a) {
     panel.hidden = false
-    panel.innerHTML = `<small>MODERN TURBO CHALLENGE</small><h2>${title}</h2>${description}<button>${label}</button> <a href="?">${t('menu')}</a>`
+    panel.innerHTML = `<small>MODERN TURBO CHALLENGE</small><h2>${title}</h2>${description}<button>${label}</button> <a href="${menuUrl()}">${t('menu')}</a>`
     $('button').onclick = () => (a ? action(a) : location.reload())
   }
   let hud = '',
@@ -439,7 +493,9 @@ export function turbo() {
       bank += dt
       const input = keys()
       while (bank >= 1 / 60) {
+        const held = demo && r.players.map((p) => p.x)
         tick(r, input, 1 / 60)
+        if (held) keepLane(held, 1 / 60)
         bank -= 1 / 60
       }
     }
@@ -546,12 +602,14 @@ export function turbo() {
       else requestAnimationFrame(frame)
     }
     if (!room) {
-      r = race(start, config)
+      r = grid(race(start, config))
       begin()
       return
     }
+    // Read the host field before show() replaces the title panel.
+    const address = lanHost()
     show(t('lanRoomTitle'), `<p>${t('waitingStation')}</p>`, t('cancel'))
-    ws = new WebSocket('ws://' + lanHost() + '/' + room)
+    ws = new WebSocket('ws://' + address + '/' + room)
     let timer
     ws.onopen = () => {
       ws.send(JSON.stringify({ config, i: start }))
@@ -569,6 +627,7 @@ export function turbo() {
       clearInterval(timer)
       if (r) audio({ done: true }, [])
       r = null
+      closePause()
       show(
         t('noConnection'),
         `<p>${t('checkServer')}</p>`,

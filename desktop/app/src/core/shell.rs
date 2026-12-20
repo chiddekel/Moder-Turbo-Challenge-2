@@ -1,6 +1,7 @@
 //! The desktop shell's behaviour: full screen, the "pro" full-screen
 //! resolution and quitting, independent of the OS and the browser engine.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
 use super::ports::{DisplayModes, GameWindow, Scheduler};
@@ -32,6 +33,9 @@ pub struct Shell {
     window: Arc<dyn GameWindow>,
     scheduler: Arc<dyn Scheduler>,
     settings: Mutex<Settings>,
+    /// Whether the window is full screen now. Differs from the saved choice
+    /// after `--windowed`, so F11 acts on what is on screen.
+    live: AtomicBool,
     /// Monitor resolutions, read once at start.
     modes: Vec<Resolution>,
     version: &'static str,
@@ -56,6 +60,7 @@ impl Shell {
             window,
             scheduler,
             settings: Mutex::new(settings),
+            live: AtomicBool::new(false),
             modes,
             version,
             this: this.clone(),
@@ -89,7 +94,7 @@ impl Shell {
     }
 
     pub fn toggle_fullscreen(&self) {
-        self.set_fullscreen(!self.fullscreen());
+        self.set_fullscreen(!self.live.load(Ordering::SeqCst));
     }
 
     pub fn set_resolution(&self, resolution: Option<Resolution>) {
@@ -103,6 +108,7 @@ impl Shell {
     /// Make the window match `on`; in pro mode the monitor then switches,
     /// and leaving full screen puts the desktop's resolution back.
     pub fn apply_fullscreen(&self, on: bool) {
+        self.live.store(on, Ordering::SeqCst);
         if !on {
             self.display.restore();
         }
@@ -116,8 +122,11 @@ impl Shell {
                 self.scheduler.after(
                     MODE_SWITCH_DELAY_MS,
                     Box::new(move || {
-                        // Still full screen? (F11 may have been pressed again.)
-                        if let Some(shell) = this.upgrade().filter(|s| s.fullscreen())
+                        // Still full screen with this resolution? (F11 may have
+                        // been pressed again, or another mode chosen.)
+                        if let Some(shell) = this.upgrade().filter(|s| {
+                            s.live.load(Ordering::SeqCst) && s.resolution() == Some(resolution)
+                        })
                             && !shell.display.switch(resolution)
                         {
                             eprintln!("display mode {resolution} unavailable");
@@ -259,6 +268,43 @@ mod tests {
             log.take(),
             ["save false Some(\"1024x768\")", "restore", "window false"]
         );
+    }
+
+    #[test]
+    fn f11_after_windowed_start_enters_full_screen() {
+        // Saved choice: full screen, but this run started with --windowed.
+        let (shell, log) = make(Settings::default());
+        shell.toggle_fullscreen();
+        assert_eq!(log.take(), ["save true None", "window true", "restore"]);
+        assert!(shell.fullscreen());
+    }
+
+    #[test]
+    fn a_late_switch_for_an_abandoned_resolution_is_skipped() {
+        let log = Arc::new(Log::default());
+        let jobs: Arc<Mutex<Vec<Box<dyn FnOnce() + Send>>>> = Arc::default();
+        struct Later(Arc<Mutex<Vec<Box<dyn FnOnce() + Send>>>>);
+        impl Scheduler for Later {
+            fn after(&self, _: i64, job: Box<dyn FnOnce() + Send>) {
+                self.0.lock().unwrap().push(job);
+            }
+        }
+        let fake = || Fake(log.clone(), Mutex::new(Settings::default()));
+        let shell = Shell::new(
+            Box::new(fake()),
+            Box::new(fake()),
+            Arc::new(fake()),
+            Arc::new(Later(jobs.clone())),
+            "9.9.9",
+        );
+        shell.apply_fullscreen(true);
+        shell.handle(Command::Resolution(Resolution::parse("1024x768")));
+        shell.handle(Command::Resolution(None));
+        log.take();
+        for job in jobs.lock().unwrap().drain(..) {
+            job();
+        }
+        assert!(log.take().iter().all(|l| !l.starts_with("switch")));
     }
 
     #[test]

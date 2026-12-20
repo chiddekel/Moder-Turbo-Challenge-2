@@ -49,10 +49,11 @@ try {
   const i=Math.max(0,stages.findIndex(name=>process.argv.includes(name)))
   await page.fill('#code',codes[i])
   await page.click('#turbo button', { timeout: 3000 })
-  await page.waitForSelector('#telemetry header, #turbo h2', {
+  await page.waitForSelector('#telemetry header, #turbo article h2', {
     timeout: 150000,
   })
-  if (await page.locator('#turbo h2').count())
+  // The pause dialog's own heading is always in the page (hidden).
+  if (await page.locator('#turbo article h2').count())
     throw Error(await page.innerText('article'))
   await page.keyboard.down('ArrowUp')
   await page.waitForTimeout(1700)

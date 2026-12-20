@@ -1,9 +1,9 @@
 // Picks and downloads three trailer tracks from Jamendo that may be used
 // commercially (Creative Commons BY or BY-SA: no NC, no ND), instrumental
-// and fast, one genre per spot, and writes their credits.
+// and fast, one genre per spot (four spots), and writes their credits.
 //   JAMENDO_CLIENT_ID=... node tools/fetch-music.mjs OUT_DIR
 // A free client id comes from https://devportal.jamendo.com. OUT_DIR gets
-// 1.mp3, 2.mp3, 3.mp3 and CREDITS.txt for tools/make-trailer.sh (MUSIC_DIR).
+// 1.mp3 … 4.mp3 and CREDITS.txt for tools/make-trailer.sh (MUSIC_DIR).
 import { mkdir, writeFile } from 'node:fs/promises'
 
 const id = process.env.JAMENDO_CLIENT_ID
@@ -12,11 +12,12 @@ if (!id || !out) {
   console.error('usage: JAMENDO_CLIENT_ID=... node tools/fetch-music.mjs OUT_DIR')
   process.exit(1)
 }
-// Spot order matches make-trailer.sh: trailer, stages, duel.
+// Spot order matches make-trailer.sh: trailer, stages, duel, rush.
 const SPOTS = [
   { name: 'trailer', tags: 'synthwave+retrowave', speed: 'high+veryhigh' },
   { name: 'stages', tags: 'chiptune+8bit', speed: 'high+veryhigh' },
   { name: 'duel', tags: 'outrun+electro+drumnbass', speed: 'veryhigh' },
+  { name: 'rush', tags: 'drumnbass+breakbeat+electro', speed: 'veryhigh' },
 ]
 const taken = new Set()
 

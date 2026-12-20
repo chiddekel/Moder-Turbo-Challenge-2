@@ -3,7 +3,9 @@
 #   tools/make-media-kit.sh RAW_DIR KIT_DIR
 # RAW_DIR is tools/capture-media.mjs output; KIT_DIR already holds the
 # videos and screenshots/ from make-trailer.sh. Adds:
-#   steam-assets/   capsules, library art and logo at Steamworks sizes
+#   steam-assets/   capsules, library art, event art and logo at Steamworks sizes
+#   steam-assets/description/  616 px feature banners for the store text
+#   logo/           the title lockup: light, dark, mono, with and without shadow
 #   press/          fact sheet and store texts (EN, PL)
 #   MUSIC-CREDITS.txt  copied from MUSIC_DIR/CREDITS.txt when present
 # and packs the lot into KIT_DIR.zip.
@@ -12,26 +14,14 @@ raw=${1:?usage: make-media-kit.sh RAW_DIR KIT_DIR}
 kit=${2:?usage: make-media-kit.sh RAW_DIR KIT_DIR}
 here=$(cd "$(dirname "$0")/.." && pwd)
 version=$(node -p "require('$here/package.json').version")
-SANS=/usr/share/fonts/liberation-sans/LiberationSans-BoldItalic.ttf
-MONO=/usr/share/fonts/liberation-mono/LiberationMono-Bold.ttf
-ACCENT='#dfff53'
+. "$here/tools/promo-lib.sh"
 assets="$kit/steam-assets"
-mkdir -p "$assets" "$kit/press"
+mkdir -p "$assets/description" "$kit/press" "$kit/logo"
 
 # Key art: capture-media.mjs's HUD-free forest still (keyart shot).
 key="$raw/keyart/art0.png"
 night="$raw/keyart_night/art0.png"
 
-# Title lockup on transparent ground, WIDTH wide.
-logo() { # WIDTH OUT
-  local w=$1 size=$(($1 / 7))
-  magick -background none -font "$SANS" -kerning -2 \
-    \( -fill white -pointsize "$size" label:'MODERN TURBO' \) \
-    \( -fill "$ACCENT" -pointsize "$size" label:'CHALLENGE' \) \
-    -gravity west -append -trim +repage \
-    \( +clone -background '#05141f' -shadow 70x12+0+8 \) +swap -background none -layers merge +repage \
-    -resize "${w}x" "$2"
-}
 # Key art cropped to W x H, darkened towards the logo side, logo on top.
 capsule() { # W H OUT [LOGO_SHARE] [GRAVITY]
   local w=$1 h=$2 share=${4:-0.62} g=${5:-west}
@@ -60,6 +50,40 @@ logo 1280 "$assets/library-logo-1280x720.png"
 magick "$assets/library-logo-1280x720.png" -background none -gravity center -extent 1280x720 "$assets/library-logo-1280x720.png"
 # Store page background, kept dark so the page text stays readable.
 magick "$night" -resize 1438x810^ -gravity center -extent 1438x810 -blur 0x6 -modulate 60 -strip -quality 88 "$assets/page-background-1438x810.jpg"
+
+# Steam events and announcements: cover and header.
+capsule 800 450 "$assets/event-cover-800x450.jpg" 0.62
+capsule 1920 622 "$assets/event-header-1920x622.jpg" 0.42
+
+echo "== logo"
+logo 2000 "$kit/logo/logo-light-shadow.png"
+logo 2000 "$kit/logo/logo-light.png" white "$ACCENT" 0
+logo 2000 "$kit/logo/logo-dark.png" "$INK" '#4d6100' 0
+logo 2000 "$kit/logo/logo-mono-white.png" white white 0
+logo 2000 "$kit/logo/logo-mono-black.png" black black 0
+magick "$kit/logo/logo-light.png" -background "$INK" -gravity center -extent 2400x1000 -flatten "$kit/logo/logo-on-ink.png"
+magick "$kit/logo/logo-dark.png" -background "$ACCENT" -gravity center -extent 2400x1000 -flatten "$kit/logo/logo-on-accent.png"
+
+echo "== description banners"
+# 616 px wide (the store text column), each one selling point over a still.
+banner() { # PICTURE HEADLINE LINE OUT [nearest]
+  local filter=(-resize 616x240^ -gravity center -extent 616x240)
+  [[ ${5:-} ]] && filter=(-gravity center -crop 308x120+0+0 +repage -filter point -resize 616x240!)
+  magick -background none -font "$NARROW" -fill "$ACCENT" -pointsize 54 label:"$2" -trim +repage "$tmp/h.png"
+  magick -background none -font "$MONO" -fill white -pointsize 20 label:"$3" -trim +repage "$tmp/l.png"
+  magick "$1" "${filter[@]}" -modulate 75 \
+    \( -size 240x616 gradient:'#000000e0-#00000010' -rotate -90 \) -compose over -composite \
+    -fill "$ACCENT" -draw "polygon 14,24 24,24 18,216 8,216" \
+    "$tmp/h.png" -gravity northwest -geometry +40+70 -compose over -composite \
+    "$tmp/l.png" -gravity northwest -geometry +42+146 -compose over -composite \
+    -strip -quality 92 "$4"
+}
+shot() { ls "$raw/$1"/shot*.png 2>/dev/null | head -1; }
+magick "$(shot night)" "$(shot snow)" "$(shot desert)" "$(shot storm)" -resize 154x240^ -gravity center -extent 154x240 +append "$tmp/strip.png"
+banner "$tmp/strip.png" "8 STAGES · 4 WEATHERS" "FOREST TO STORM, DAWN TO MIDNIGHT" "$assets/description/01-stages.jpg"
+banner "$(shot forest)" "A REAL CRT TUBE" "SCANLINES, GLOW AND APERTURE GRILLE" "$assets/description/02-crt.jpg" nearest
+banner "$(shot split)" "SPLIT SCREEN & LAN" "TWO PLAYERS, ONE SOFA OR TWO PCS" "$assets/description/03-duel.jpg"
+banner "$key" "STEAM DECK READY" "FULL GAMEPAD, MADE FOR THE TV" "$assets/description/04-deck.jpg"
 
 echo "== press"
 cat > "$kit/press/fact-sheet-en.md" <<EOF
@@ -96,8 +120,10 @@ The rules are the old ones: one car, one clock. Clear the checkpoint gates to wi
 ## Media
 
 - trailer-30s.mp4: main trailer
-- stages-30s.mp4: the stages
-- duel-30s.mp4: solo run and split screen
+- stages-30s.mp4: the eight stages
+- duel-30s.mp4: two players, split screen and LAN
+- rush-30s.mp4: turbo, gates, drifts, night and storm
+- logo/: the title lockup, light, dark and mono, transparent PNG
 - screenshots/: 1920x1080 in-game screenshots (no mock-ups)
 - steam-assets/: store capsules and library art
 EOF

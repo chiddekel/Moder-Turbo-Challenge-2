@@ -210,30 +210,45 @@ fn switch(saved_file: &std::path::Path, width: u16, height: u16) -> bool {
     })
 }
 
-/// Put back the mode saved by [`switch`], if any.
+/// Put back the mode saved by [`switch`], if any. The record is kept when
+/// the X server cannot be reached, so the next start tries again; once the
+/// server has answered it is dropped (a refused mode, e.g. for a monitor
+/// that is gone, would be refused again every start).
 fn restore(saved_file: &std::path::Path) {
     let Ok(bytes) = std::fs::read(saved_file) else {
         return;
     };
-    let run = || -> Res<()> {
-        let saved: Saved = serde_json::from_slice(&bytes)?;
-        let (conn, root) = open()?;
-        let res = conn.randr_get_screen_resources_current(root)?.reply()?;
-        conn.randr_set_crtc_config(
-            saved.crtc,
-            0,
-            res.config_timestamp,
-            saved.x,
-            saved.y,
-            saved.mode,
-            randr::Rotation::from(saved.rotation),
-            &saved.outputs,
-        )?
-        .reply()?;
-        Ok(())
+    let Ok(saved) = serde_json::from_slice::<Saved>(&bytes) else {
+        let _ = std::fs::remove_file(saved_file);
+        return;
     };
-    if let Err(e) = run() {
-        eprintln!("cannot restore the display mode: {e}");
+    let (conn, root) = match open() {
+        Ok(c) => c,
+        Err(e) => return eprintln!("cannot restore the display mode yet: {e}"),
+    };
+    let apply = || -> Res<randr::SetConfig> {
+        let res = conn.randr_get_screen_resources_current(root)?.reply()?;
+        Ok(conn
+            .randr_set_crtc_config(
+                saved.crtc,
+                0,
+                res.config_timestamp,
+                saved.x,
+                saved.y,
+                saved.mode,
+                randr::Rotation::from(saved.rotation),
+                &saved.outputs,
+            )?
+            .reply()?
+            .status)
+    };
+    // A stale timestamp (the configuration changed meanwhile) is worth one
+    // more try with fresh resources.
+    let result = apply().and_then(|s| if s == randr::SetConfig::SUCCESS { Ok(s) } else { apply() });
+    match result {
+        Ok(randr::SetConfig::SUCCESS) => {}
+        Ok(status) => eprintln!("cannot restore the display mode: {status:?}"),
+        Err(e) => eprintln!("cannot restore the display mode: {e}"),
     }
     let _ = std::fs::remove_file(saved_file);
 }

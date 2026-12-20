@@ -99,9 +99,18 @@ fn control(mut request: Request, shell: &dyn Control) {
     let _ = request.respond(response);
 }
 
-/// Serve `root` on 127.0.0.1 at a free port; returns the port.
+/// The game's origin is `http://127.0.0.1:PORT`, and Chromium keeps
+/// localStorage (records, language, CRT knobs, LAN host) per origin, port
+/// included: a fixed port keeps them between launches.
+pub const PORT: u16 = 47615;
+
+/// Serve `root` on 127.0.0.1, at [`PORT`] when it is free (else at any free
+/// port, e.g. for a second copy, whose saves then do not last); returns the
+/// port.
 pub fn serve(root: PathBuf, shell: Arc<dyn Control>) -> io::Result<u16> {
-    let server = Server::http("127.0.0.1:0").map_err(io::Error::other)?;
+    let server = Server::http(("127.0.0.1", PORT))
+        .or_else(|_| Server::http("127.0.0.1:0"))
+        .map_err(io::Error::other)?;
     let port = server
         .server_addr()
         .to_ip()

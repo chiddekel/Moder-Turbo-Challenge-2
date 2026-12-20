@@ -9,6 +9,12 @@ use turbo_sim::race::{Config, next, race, tick};
 use turbo_sim::route::curve;
 
 fn golden() -> Value {
+    // Traces recorded beforehand (desktop/steam/build.sh: the build container
+    // has no Node and no JS sources).
+    if let Some(file) = std::env::var_os("MTC_RACE_GOLDEN") {
+        let bytes = std::fs::read(&file).expect("MTC_RACE_GOLDEN is readable");
+        return serde_json::from_slice(&bytes).unwrap();
+    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let out = Command::new("node")
         .arg("tools/race-golden.mjs")

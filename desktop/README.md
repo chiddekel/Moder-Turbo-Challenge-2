@@ -52,8 +52,10 @@ export CEF_PATH=$HOME/.local/share/cef      # CEF zgodny z crate `cef` (Cargo.to
 cargo test --release --workspace
 cargo build --release -p modern-turbo-challenge
 steam/stage.sh target/release/modern-turbo-challenge "$CEF_PATH" ../dist out/dev --link
-out/dev/launch.sh --windowed
+"$PWD/out/dev/launch.sh" --windowed
 ```
+
+Ścieżka repozytorium zawiera spacje, więc każdą ścieżkę do `launch.sh` podawaj w cudzysłowach. `stage.sh` wypisuje gotowe linie `launch:` i `start in:`. Test jako gra spoza Steam: **Dodaj grę spoza Steam** → Właściwości → **Cel** `"…/out/dev/launch.sh"`, **Rozpocznij w** `"…/out/dev"` (oba w cudzysłowach), opcje uruchamiania np. `--windowed`.
 
 Wydanie na Steam (kontener Steam Linux Runtime 3.0 „sniper”, potrzebny podman i ok. 6 GB wolnego miejsca):
 

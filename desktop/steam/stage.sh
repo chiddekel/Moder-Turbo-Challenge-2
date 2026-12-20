@@ -32,4 +32,8 @@ chmod +x "$out/modern-turbo-challenge" "$out/launch.sh"
 if [[ $mode != --link ]] && command -v strip >/dev/null; then
   strip --strip-unneeded "$out/libcef.so" "$out/modern-turbo-challenge"
 fi
+abs=$(realpath "$out")
 echo "staged $out ($(du -shL "$out" | cut -f1))"
+# The path may contain spaces: Steam's Target/Start In and shells need it quoted.
+echo "launch:   \"$abs/launch.sh\""
+echo "start in: \"$abs\""

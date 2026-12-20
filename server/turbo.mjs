@@ -17,6 +17,9 @@ export function serve(port = 8787, host = '0.0.0.0') {
     const room = rooms.get(name) || { members: [] }
     if (room.members.length >= 2) return ws.close()
     rooms.set(name, room)
+    // Protocol errors (oversized or malformed frames) end in 'close'; without
+    // a listener ws would throw them and stop every room.
+    ws.on('error', () => {})
     const peer = { ws, keys: [] }
     room.members.push(peer)
     const send = () =>
@@ -66,7 +69,13 @@ export function serve(port = 8787, host = '0.0.0.0') {
         return
       }
       if (Array.isArray(data.keys))
-        peer.keys = peer.config.map((_, j) => Number(data.keys[j]) & 31)
+        peer.keys = peer.config.map((_, j) => {
+          try {
+            return Number(data.keys[j]) & 31
+          } catch {
+            return 0 // e.g. {"valueOf":1,"toString":1} cannot become a number
+          }
+        })
       if (data.action === 'pause' && !room.r.done)
         room.r.paused = !room.r.paused
       const previous = room.r

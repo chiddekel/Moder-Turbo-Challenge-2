@@ -16,12 +16,12 @@ const result = await build({
       setup(b) {
         b.onLoad({ filter: /turbo\/game\.js$/ }, async ({ path }) => ({
           contents: (
-            "import {drive} from '../../tools/turbo-driver.js';window.drive=drive;window.testSound=sound;" +
+            "import {drive as testDrive} from '../../tools/turbo-driver.js';window.drive=testDrive;window.testSound=sound;" +
             (await readFile(path, 'utf8'))
           )
             .replace(
-              'draw(r, local)',
-              'if(!window.fast || window.step%600===1) draw(r, local)',
+              'draw(view, seen)',
+              'if(!window.fast || window.step%600===1) draw(view, seen)',
             )
             .replace(
               'const held = new Set()',
