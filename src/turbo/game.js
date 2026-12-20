@@ -15,6 +15,7 @@ import { renderer } from './view.js'
 import { crt } from './crt.js'
 import './game.css'
 import { LANGUAGES, lang, setLang, t, simText } from './i18n.js'
+import { readFrame, esc } from './lan-frame.js'
 import { drive, lane } from './driver.js'
 
 const layouts = [
@@ -520,7 +521,7 @@ export function turbo() {
               best = Math.max(points, Number(localStorage.getItem(k)) || 0)
               localStorage.setItem(k, best)
             } catch {}
-            return `<p>G${p.id + 1} · ${simText(p.end)} ${p.finish ? '#' + rank(r, p) + ' · ' + p.finish.toFixed(2) + ' ' + t('seconds') : ''}<br>${points} ${t('points')} · ${t('record', { n: best })}</p>`
+            return `<p>G${p.id + 1} · ${esc(simText(p.end))} ${p.finish ? '#' + rank(r, p) + ' · ' + p.finish.toFixed(2) + ' ' + t('seconds') : ''}<br>${points} ${t('points')} · ${t('record', { n: best })}</p>`
           })
           .join('')
         show(
@@ -561,7 +562,7 @@ export function turbo() {
  <strong class="${p.time < 5 ? 'low' : ''}" style="opacity:${p.time < 5 && Math.floor(r.t * 4) % 2 ? 0.55 : 1}">${p.time.toFixed(1)} ${t('seconds')}</strong>
  <aside>${p.gate === gates[r.i] ? t('finish') : t('gate', { n: p.gate + 1, m: gates[r.i] })} · ${Math.ceil((p.gate + 1) * 600 - p.z)} m<br>${Math.floor(p.score)} ${t('points')}</aside>
  <footer><div class="tach"><i style="width:${Math.min(100, p.rpm / 80)}%"></i></div><b>${Math.round(p.v * 3.6)}</b> km/h　 <span>${p.config.manual ? 'M' : 'D'}${p.gear}</span><br>${p.rpm} ${t('rpm')}　 Esc Ⅱ ${t('menu')}</footer>
- ${r.t < 2.6 ? `<div class="card" style="opacity:${Math.min(1, r.t / 0.35, (2.6 - r.t) / 0.6).toFixed(2)};translate:${(Math.max(0, 0.35 - r.t) * -80 + Math.max(0, r.t - 2) * 60).toFixed(1)}% 0"><i>${t('stageCard')} 0${r.i + 1}</i><span>${stages[r.i]}</span></div>` : ''}<mark>${simText(p.end || (p.gateUntil > r.t ? 'Bramka +13 s' : p.until > r.t ? p.message : ''))}</mark></section>`,
+ ${r.t < 2.6 ? `<div class="card" style="opacity:${Math.min(1, r.t / 0.35, (2.6 - r.t) / 0.6).toFixed(2)};translate:${(Math.max(0, 0.35 - r.t) * -80 + Math.max(0, r.t - 2) * 60).toFixed(1)}% 0"><i>${t('stageCard')} 0${r.i + 1}</i><span>${stages[r.i]}</span></div>` : ''}<mark>${esc(simText(p.end || (p.gateUntil > r.t ? 'Bramka +13 s' : p.until > r.t ? p.message : '')))}</mark></section>`,
         )
         .join('')
       if (html !== hud) $('#telemetry').innerHTML = hud = html
@@ -616,8 +617,11 @@ export function turbo() {
       timer = setInterval(() => ws.send(JSON.stringify({ keys: keys() })), 33)
     }
     ws.onmessage = (e) => {
+      // Close the room on the first malformed frame (see lan-frame.js).
+      const frame = readFrame(e.data, stages.length)
+      if (!frame) return ws.close()
       const first = !r
-      ;({ r, offset } = JSON.parse(e.data))
+      ;({ r, offset } = frame)
       if (first) {
         start = r.i
         begin()

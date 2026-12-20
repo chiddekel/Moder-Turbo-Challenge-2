@@ -28,7 +28,7 @@ Niniejsza Umowa reguluje licencję na korzystanie z Gry, której udzielamy Ci ja
 To ważne, dlatego umieszczamy to przed wszystkim innym.
 
 - **Własny kod źródłowy Gry i jej oryginalne zasoby są otwarte (open source).** Są udostępnione na **licencji MIT** (plik `LICENSE`, dołączony jako `licenses/LICENSE.txt`), prawa autorskie: „Leonxlnx and Strada contributors”. Zgodnie z dokumentacją projektu obejmuje to kod, oryginalne modele 3D, tekstury, muzykę w grze oraz sceny i generatory Blendera.
-- **Gra zawiera także oprogramowanie open source osób trzecich**, w tym three.js, QR Code Generator, biblioteki języka Rust oraz Chromium Embedded Framework wraz z Chromium i jego komponentami. Każdy z nich jest wymieniony wraz z licencją w pliku `THIRD-PARTY-NOTICES.md` i w plikach folderu `licenses/`.
+- **Gra zawiera także oprogramowanie open source osób trzecich**, w tym three.js, biblioteki języka Rust oraz Chromium Embedded Framework wraz z Chromium i jego komponentami. Każdy z nich jest wymieniony wraz z licencją w pliku `THIRD-PARTY-NOTICES.md` i w plikach folderu `licenses/`.
 - **Żadne postanowienie niniejszej Umowy nie ogranicza, nie zastępuje ani nie uzupełnia o dodatkowe warunki praw, które przysługują Ci na podstawie licencji MIT lub innej licencji open source** obejmującej część Gry. Do korzystania z tych praw nie musisz akceptować niniejszej Umowy. Jeśli postanowienie niniejszej Umowy jest sprzeczne z taką licencją w zakresie objętej nią części, w tym zakresie pierwszeństwo ma licencja open source. W szczególności ograniczenia z punktu 5 nie dotyczą niczego, na co pozwala licencja open source, w tym kopiowania, modyfikowania i rozpowszechniania materiałów na licencji MIT oraz modyfikowania lub inżynierii wstecznej komponentów objętych licencją GNU Lesser General Public License (np. części Chromium) w zakresie, w jakim ta licencja na to pozwala.
 - **Kod źródłowy i mody.** Na żądanie otrzymasz kompletny kod źródłowy Gry, a tworzenie modów jest mile widziane; zob. punkt 17.
 - Niniejsza Umowa reguluje natomiast: korzystanie z Gry **jako produktu, który rozpowszechniamy i wspieramy**, grę w sieci LAN (punkt 7), nasze nazwy i logotypy (punkt 4) oraz nasze relacje z Tobą (zgodność z umową, odpowiedzialność, wsparcie, aktualizacje).
@@ -53,7 +53,7 @@ Z wyjątkiem tego, na co pozwala punkt 3 (licencje open source) lub bezwzględni
 
 Gra zawiera oprogramowanie, biblioteki i silniki osób trzecich udostępnione na ich własnych licencjach. Są one wymienione w pliku **`THIRD-PARTY-NOTICES.md`** wraz z licencjami i informacjami o prawach autorskich, a teksty licencji znajdują się w folderze **`licenses/`** Gry. Korzystanie z tych komponentów regulują te licencje.
 
-**Muzyka w Grze.** Dwa utwory muzyczne w Grze, „Afterglow” i „Highline”, są oryginalnymi utworami stworzonymi dla Gry i udostępnionymi razem z nią na licencji MIT. Wszystkie pozostałe dźwięki w Grze są generowane przez kod Gry w czasie rzeczywistym. Gra nie zawiera muzyki osób trzecich.
+**Dźwięk w Grze.** Wszystkie dźwięki w Grze, w tym odgłosy silnika i efekty, są generowane przez własny kod Gry w czasie rzeczywistym. Gra nie zawiera nagranej muzyki ani muzyki osób trzecich.
 
 **Muzyka w zwiastunach i materiałach promocyjnych.** Niektóre zwiastuny i filmy promocyjne Gry wykorzystują muzykę innych artystów na licencjach Creative Commons. Ta muzyka **nie** jest częścią Gry i niniejsza Umowa nie udziela na nią licencji. Jej autorzy są wymienieni w pliku `THIRD-PARTY-NOTICES.md` i przy każdym opublikowanym filmie, a korzystanie z niej regulują wyłącznie jej własne licencje.
 
@@ -142,7 +142,7 @@ Prośbę wyślij na adres e-mail podany w punkcie 18, podając wersję Gry, któ
 
 **Autorstwo i oznaczanie autorów.** Szanujemy autorów każdej części Gry. Wszystkie informacje o prawach autorskich, oznaczenia autorów i teksty licencji są zachowane w Grze, w jej kodzie źródłowym i w pliku `THIRD-PARTY-NOTICES.md`, zgodnie z wymogami każdej licencji. Każdy, kto kopiuje, modyfikuje lub rozpowszechnia Grę lub jej część, również musi je zachować, w szczególności:
 
-- **MIT** (Gra, three.js, QR Code Generator, wiele bibliotek Rust): dołączyć informację o prawach autorskich i tekst licencji do wszystkich kopii lub istotnych części;
+- **MIT** (Gra, three.js, wiele bibliotek Rust): dołączyć informację o prawach autorskich i tekst licencji do wszystkich kopii lub istotnych części;
 - **BSD** (np. Chromium Embedded Framework i części Chromium): zachować informację o prawach autorskich, listę warunków i wyłączenie odpowiedzialności oraz nie używać nazwisk autorów do promowania produktu pochodnego bez ich zgody;
 - **Apache License 2.0** (niektóre biblioteki Rust): dołączyć licencję, zachować informacje o prawach autorskich, patentach, znakach towarowych i autorstwie oraz ewentualny plik `NOTICE`, a zmienione pliki oznaczyć jako zmienione;
 - **GNU LGPL** (komponenty wewnątrz Chromium): zachować informacje i udostępnić lub zaoferować odpowiadający kod źródłowy zgodnie z wymogami tej licencji;

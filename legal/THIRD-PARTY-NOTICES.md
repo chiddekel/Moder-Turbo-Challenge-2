@@ -1,6 +1,6 @@
 # Modern Turbo Challenge — Third-Party Notices
 
-Draft, version 0.1 (2026-12-20). **Not reviewed by a lawyer.** Items marked `[TO FILL: ...]` must be completed before publication. See `legal/OPEN-QUESTIONS.md`.
+Draft, version 0.2 (2026-12-20). Updated for the Steam desktop edition only: the web and offline editions, the QR Code Generator and the in-game MP3 music were removed; the licence files listed here are shipped in `licenses/` (Rust crates: `RUST-CRATES-LICENSES.txt`, CEF: `CEF-LICENSE.txt`). **Not reviewed by a lawyer.** Items marked `[TO FILL: ...]` must be completed before publication. See `legal/OPEN-QUESTIONS.md`.
 
 This file lists the components that ship with Modern Turbo Challenge (the "Game") in its three editions:
 
@@ -32,7 +32,6 @@ These are the `dependencies` in `package.json`. They are bundled into `dist/asse
 | Component | Version | Licence | Copyright notice | Source / licence file |
 |---|---|---|---|---|
 | three.js | 0.180.0 | MIT | `Copyright © 2010-2025 three.js authors` | https://threejs.org/ · `node_modules/three/LICENSE` · shipped as `THREE-LICENSE.txt` |
-| QR Code Generator (`qrcode-generator`) | 2.0.4 | MIT | `Copyright (c) 2009 Kazuhiko Arase` | https://github.com/kazuhikoarase/qrcode-generator · shipped as `QR-LICENSE.txt` |
 
 Only the core `three` package is imported (`src/**`: 83 imports of `'three'`, no `three/addons` or `three/examples`).
 

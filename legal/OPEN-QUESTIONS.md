@@ -98,3 +98,9 @@ Still open:
 
 42. **Scope.** Only the Rust desktop edition is released on Steam. EULA 0.4 covers only that edition. The desktop edition sends no data to the publisher: its private-drive mode finds no `/api/drive` on the local server and shows "unavailable" (`src/duo.js`, `desktop/app/src/server.rs`). The GDPR notice for the web relay moved to `legal/PRIVACY-WEB.md` (items 34, 37, 38 now apply to that file, only if the web version stays online). EULA section 9 now covers only e-mail contact with the publisher.
 43. **P3 — Hide private drive in the desktop build.** The desktop menu still offers the private drive, which can only fail there. Hiding it when `?desktop` is set would match the EULA ("not available in the Game") and avoid confusing players.
+
+## K. Steam-only clean-up (2026-12-20)
+
+44. Done: web, portable and Strada free-roam parts removed; in-game sound is fully synthesized (MP3 tracks removed); QR Code Generator removed. Items 8, 13, 20, 25, 34, 37, 38 and 43 no longer apply to the shipped product.
+45. Done: items 6, 7 and 9 — `stage.sh` ships CEF licence, Chromium credits, `RUST-CRATES-LICENSES.txt`, `THIRD-PARTY-NOTICES.md` and the EULA, and fails if any is missing.
+46. Open: `THIRD-PARTY-NOTICES.md` sections about the web edition, music and plates still describe the old layout in places; trim them in the lawyer review.

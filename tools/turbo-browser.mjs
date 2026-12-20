@@ -9,7 +9,7 @@ import { preview } from 'vite'
 const browsers = await Promise.all([0, 1].map(() => firefox.launch()))
 const errors = []
 async function pageFor(browser, count, room) {
-  const page = await browser.newPage({ viewport: { width: 720, height: 480 } })
+  const page = await browser.newPage({ viewport: { width: 720, height: 480 }, locale: 'pl-PL' })
   page.on('console', (m) => {
     if (m.type() === 'error') console.log(m.text().slice(0, 200))
   })

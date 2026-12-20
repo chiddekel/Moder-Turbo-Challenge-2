@@ -73,9 +73,26 @@ fn json(body: String) -> Response<io::Cursor<Vec<u8>>> {
     response
 }
 
-/// `/__app/...`. Commands need the `X-MTC` header: other web pages on this
-/// machine cannot send it without a CORS preflight, which is never answered.
-fn control(mut request: Request, shell: &dyn Control) {
+/// True when Host (and Origin, if sent) name this server itself. A page whose
+/// DNS name was rebound to 127.0.0.1 is same-origin with itself and could
+/// send X-MTC, but it carries its own name in Host and Origin.
+fn own_origin(host: Option<&str>, origin: Option<&str>, port: u16) -> bool {
+    let ok_host = |h: &str| h == format!("127.0.0.1:{port}") || h == format!("localhost:{port}");
+    host.is_some_and(ok_host)
+        && origin.is_none_or(|o| o.strip_prefix("http://").is_some_and(|h| ok_host(h)))
+}
+
+/// `/__app/...`. Only for the game page: Host/Origin must be this server
+/// (see [`own_origin`]), and commands need the `X-MTC` header, which other
+/// pages cannot send without a CORS preflight, which is never answered.
+fn control(mut request: Request, shell: &dyn Control, port: u16) {
+    let header = |name: &'static str| {
+        request.headers().iter().find(|h| h.field.equiv(name)).map(|h| h.value.as_str().to_owned())
+    };
+    if !own_origin(header("Host").as_deref(), header("Origin").as_deref(), port) {
+        let _ = request.respond(Response::from_string("{}").with_status_code(403));
+        return;
+    }
     let trusted = request.headers().iter().any(|h| h.field.equiv("X-MTC"));
     let path = request.url().split('?').next().unwrap_or("").to_owned();
     let mut body = String::new();
@@ -125,7 +142,7 @@ pub fn serve(root: PathBuf, shell: Arc<dyn Control>) -> io::Result<u16> {
         std::thread::spawn(move || {
             for request in server.incoming_requests() {
                 if request.url().starts_with("/__app/") {
-                    control(request, &*shell);
+                    control(request, &*shell, port);
                     continue;
                 }
                 let found = matches!(request.method(), Method::Get | Method::Head)
@@ -151,6 +168,19 @@ pub fn serve(root: PathBuf, shell: Arc<dyn Control>) -> io::Result<u16> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_this_server_may_use_the_control_api() {
+        use super::own_origin;
+        let p = 47615;
+        assert!(own_origin(Some("127.0.0.1:47615"), None, p));
+        assert!(own_origin(Some("localhost:47615"), Some("http://127.0.0.1:47615"), p));
+        // DNS rebinding: the page keeps its own name in Host and Origin.
+        assert!(!own_origin(Some("rebind.attacker.example:47615"), Some("http://rebind.attacker.example:47615"), p));
+        assert!(!own_origin(Some("127.0.0.1:47615"), Some("http://evil.example"), p));
+        assert!(!own_origin(Some("127.0.0.1:47615"), Some("null"), p));
+        assert!(!own_origin(Some("127.0.0.1:9999"), None, p));
+        assert!(!own_origin(None, None, p));
+    }
     use super::*;
 
     #[test]
