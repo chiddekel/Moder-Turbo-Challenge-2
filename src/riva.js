@@ -240,7 +240,7 @@ const fragment=/*glsl*/`
   varying vec2 coord,blade;
   varying float range,coverage;
   uniform sampler2D treeline,botany,schist,slate;
-  uniform float damp;
+  uniform float damp,crisp;
   uniform vec2 canopySample;
   void main(){
     vec3 n=safeNorm(N);
@@ -298,7 +298,7 @@ const fragment=/*glsl*/`
       if(coverage<.99999){
         // Match the surrounding forest's screen-space coverage fade.
         // Tall trees hold their silhouettes through the whole transition.
-        float pixel=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+canopySample.x);
+        float pixel=mix(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+canopySample.x),.5,crisp);
         if(pixel>=coverage)discard;
       }
       float tip=smoothstep(.081,.894,blade.y);

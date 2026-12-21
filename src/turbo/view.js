@@ -273,6 +273,9 @@ export async function renderer(canvas, configs, start, report, tube) {
       low.mirror,
     )
   }
+  // The console frame: hard pixel edges, no dither, no temporal or
+  // stochastic smoothing. The tube (CRT or CRT2) does the rest.
+  game.u.crisp.value = 1
   const flora = split ? await plantFlora(game) : null
   const mirror = split ? mirrors(game) : null
   // Over a log the whole car pitches about its lateral axis, wheels
@@ -321,6 +324,14 @@ export async function renderer(canvas, configs, start, report, tube) {
       opacity: '',
     })
     game.resize()
+    // One drawn pixel per signal pixel: a fractional devicePixelRatio
+    // rounds the CSS box, and any resampling into the signal would soften
+    // the edges the tube is meant to resolve.
+    const frame = game.mainTarget
+    if (frame.width !== cols || frame.height !== rows) {
+      frame.setSize(cols, rows)
+      game.optics.resize(cols, rows, game.optics.u.airQuality.value)
+    }
     Object.assign(canvas.style, { width: '100%', height: '100%' })
     game.r.setSize(
       Math.round(innerWidth * dpr),
@@ -404,7 +415,7 @@ export async function renderer(canvas, configs, start, report, tube) {
       game.changeCar(i % 2, paint[local[0].id])
       game.rig.style = [1, 4, 7].includes(i) ? 'sunset' : 'afternoon'
       game.optics.u.turboStage.value = i
-      game.optics.u.turboDither.value = 1
+      game.optics.u.turboConsole.value = 1
       current = i
     }
     const items = objects(i, t)

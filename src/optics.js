@@ -22,7 +22,7 @@ const common=/*glsl*/`
   uniform mat4 worldFlow,bodyFlow,skyFlow;
   uniform vec2 px,smallPixel,displayPixel;
   uniform vec4 jitter;
-  uniform float dusk,elapsed,carry,shutter,aspect,woods,inside,sampleMix,airQuality;
+  uniform float dusk,elapsed,carry,shutter,aspect,woods,inside,sampleMix,airQuality,crisp;
   uniform vec3 lightUV;
   uniform vec4 aperture;
   float noise(vec2 p){return fract(52.982*.999*fract(dot(p,vec2(.06711056,.00583715))));}
@@ -101,6 +101,12 @@ const resolve=/*glsl*/`
         sampleRGB=sqrt(mix(sampleRGB*sampleRGB,prevRGB*prevRGB,sampleMix));
       }
       gl_FragColor=vec4(sampleRGB,encodeDepth(depth));
+      return;
+    }
+    // Console frame: every pixel is the single sample the GPU drew, with
+    // no history and no edge blend, so the tube receives hard pixel edges.
+    if(crisp>.5){
+      gl_FragColor=vec4(raw.rgb,encodeDepth(texture2D(zBuffer,uv0).r));
       return;
     }
     // A parked camera can integrate actual subpixel colours without
@@ -246,7 +252,7 @@ const final=/*glsl*/`
       vec4 w=1.-smoothstep(vec4(.024),vec4(.068),delta);
       vec3 blurred=(a.rgb*w.x+b.rgb*w.y+f.rgb*w.z+g.rgb*w.w+c)/(1.+dot(w,vec4(1.)));
       c=mix(c,blurred,.921*smoothstep(1.3,4.,pixels));
-    }else{
+    }else if(crisp<.5){
       vec3 a=texture2D(accumulated,uv+displayPixel*vec2(1.,0.)).rgb+texture2D(accumulated,uv-displayPixel*vec2(1.,0.)).rgb;
       vec3 b=texture2D(accumulated,uv+displayPixel*vec2(0.,1.)).rgb+texture2D(accumulated,uv-displayPixel*vec2(0.,1.)).rgb;
       c+=clamp(c-(a+b)*.25,vec3(-.129),vec3(.164))*(.335+.096*carry+.123*(1.-airQuality)+.81*(1.-displayPixel.y/px.y));
@@ -290,13 +296,10 @@ const final=/*glsl*/`
     float excess=max(0.,broad-.746);
     float compressed=.311*excess/(.311+excess*.771);
     c*=1.-(excess-compressed)*.854/max(.001,broad);
-    c+=.0073*(noise(gl_FragCoord.xy)-.5);
+    c+=.0073*(noise(gl_FragCoord.xy)-.5)*(1.-crisp);
     return c;
   }
-  uniform float turboStage,turboDither;
-  // 4x4 ordered dither as used for 15-bit console frame buffers.
-  float bayer2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
-  float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+  uniform float turboStage,turboConsole;
   void main(){
     vec3 rgb=develop(uv0);
     if(turboStage>=0.){
@@ -342,7 +345,7 @@ const final=/*glsl*/`
         rgb+=vec3(.6,.68,.82)*farField*(1.-smoothstep(.0,.17,mod(elapsed,8.)));
       }
     }
-    if(turboDither>0.&&turboStage>=0.){
+    if(turboConsole>0.&&turboStage>=0.){
       // Console-era draw distance: geometry dissolves into flat stage haze.
       int k=int(turboStage+.5);
       vec3 haze=k==1?vec3(.03,.04,.09):k==2?vec3(.7,.73,.75):k==3?vec3(.72,.78,.86):k==4?vec3(.86,.6,.34):k==5?vec3(.55,.66,.8):k==6?vec3(.4,.48,.36):k==7?vec3(.2,.23,.3):vec3(.5,.66,.78);
@@ -350,7 +353,9 @@ const final=/*glsl*/`
       float z2=texture2D(zBuffer,uv0).r;
       float m2=.222/max(.00001,1.-z2);
       rgb=mix(rgb,haze,smoothstep(reach*.45,reach,m2));
-      rgb=floor(clamp(rgb,0.,1.)*31.+bayer4(gl_FragCoord.xy))/31.;
+      // 15-bit colour, rounded without dither: flat bands and hard edges
+      // for the tube's beam and phosphor to resolve.
+      rgb=floor(clamp(rgb,0.,1.)*31.+.5)/31.;
     }
     gl_FragColor=vec4(rgb,1.);
   }
@@ -375,7 +380,7 @@ export class Optics{
     this.valid=false
     this.cycle=0
     const unit=value=>({value})
-    this.u={turboStage:unit(-1),turboDither:unit(0),mainColor:unit(target.texture),zBuffer:unit(target.depthTexture),accumulated:unit(this.previous.texture),
+    this.u={turboStage:unit(-1),turboConsole:unit(0),crisp:u.crisp??unit(0),mainColor:unit(target.texture),zBuffer:unit(target.depthTexture),accumulated:unit(this.previous.texture),
       px:unit(new V2()),displayPixel:unit(new V2()),jitter:unit(new T.Vector4(0,0,0,0)),smallPixel:unit(new V2()),worldFlow:unit(new M()),bodyFlow:unit(new M()),skyFlow:unit(new M()),
       localAir:unit(this.localAir.texture),previousAir:unit(this.previousAir.texture),airPixel:unit(new V2()),
       clipNear:unit(.2),clipFar:unit(6600),viewExtent:unit(new V2()),lightView:unit(new V3()),viewToLight:unit(new M()),
@@ -440,7 +445,7 @@ export class Optics{
     u.canopySample.value.fromArray(coverage[sample%coverage.length])
     const jitter=u.jitter.value
     jitter.set(0,0,jitter.x,jitter.y)
-    if(!still||sample>0){
+    if((!still||sample>0)&&!u.crisp.value){
       const xy=offsets[(still?sample:this.cycle++)%offsets.length]
       const e=cam.projectionMatrix.elements
       if(this.upscale){jitter.x=xy[0]*u.px.value.x;jitter.y=xy[1]*u.px.value.y}

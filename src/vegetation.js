@@ -165,7 +165,7 @@ uniform sampler2D botany,treeline;
 const natureFrag=soilGLSL+/*glsl*/`
 uniform sampler2D bark;
 uniform vec2 canopySample;
-uniform float damp;
+uniform float damp,crisp;
 void main(){
   vec3 col;
   if(abs(keep)<.99999){
@@ -173,6 +173,7 @@ void main(){
     // use exactly complementary masks so no second layer of dots shows.
     float coverage=abs(keep);
     float noise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+canopySample.x);
+    noise=mix(noise,.5,crisp);
     if((keep<0.?noise:1.-noise)>=coverage)discard;
   }
   if(vMode.x>4.5){

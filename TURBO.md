@@ -10,7 +10,7 @@ W zaufanej sieci lokalnej po `npm run build` uruchom na pierwszym komputerze w o
 
 ## Obraz
 
-Gra renderuje obraz 512×384 (przy dwóch graczach 512×192 na widok) i powiększa go bez wygładzania. Kampania używa profilu Low ze Strady (krótszy zasięg lasu i drogi, mniejsze mapy), którego różnic nie widać w tej rozdzielczości. Kolor jest 15-bitowy z ditheringiem 4×4, a zasięg widzenia kończy płaska mgła w kolorze etapu. Modele, oświetlenie i trasa pochodzą bez zmian ze Strady. Tryb `?strada` (Passo Sera) zachowuje pełną rozdzielczość.
+Gra renderuje obraz 512×384 (przy dwóch graczach 512×192 na widok) i powiększa go bez wygładzania. Kampania używa profilu Low ze Strady (krótszy zasięg lasu i drogi, mniejsze mapy), którego różnic nie widać w tej rozdzielczości. Każdy piksel to pojedyncza próbka bez wygładzania krawędzi (bez TAA, FXAA, ditheringu i szumu), a kolor jest 15-bitowy bez ditheringu, żeby wiązka i luminofor CRT oraz CRT2 same wydobywały obraz. Zasięg widzenia kończy płaska mgła w kolorze etapu. Modele, oświetlenie i trasa pochodzą bez zmian ze Strady. Tryb `?strada` (Passo Sera) zachowuje pełną rozdzielczość.
 
 Kamera arcade (`chase` w `src/turbo/view.js`) wisi 15 m za autem na wysokości 2,45 m z wąskim kątem widzenia (30°), więc nadwozie wygląda zwarto. Prowadzi ją droga, a obrót auta przejmuje w 65%, dlatego w poślizgu widać tylko fragment boku. Auto stoi przy dolnej krawędzi, horyzont leży około 65% wysokości. Zmiana pasa przesuwa auto w kadrze.
 
