@@ -41,6 +41,32 @@ pub struct Obj {
     pub kind: Kind,
 }
 
+/// Lateral position of a motorway truck, `truck(t)`: it shuttles between
+/// the kerbs without leaving the road, driving in cab first and reversing.
+pub fn truck(t: f64) -> f64 {
+    const KERB: f64 = 4.35 - 0.1;
+    const UNIT: f64 = 0.65;
+    const NEAR: f64 = -(KERB - 3.4) / UNIT;
+    const FAR: f64 = (KERB - 2.95) / UNIT;
+    const AHEAD: f64 = 2.0;
+    const BACK: f64 = 1.5;
+    const HALT: f64 = 1.5;
+    let span = FAR - NEAR;
+    let go = span / AHEAD;
+    let back = span / BACK;
+    let period = go + back + 2.0 * HALT;
+    let s = ((t % period) + period) % period;
+    if s < go {
+        FAR - AHEAD * s
+    } else if s < go + HALT {
+        NEAR
+    } else if s < go + HALT + back {
+        NEAR + BACK * (s - go - HALT)
+    } else {
+        FAR
+    }
+}
+
 /// Hazards and traffic of stage `i` at race time `t`, `objects(i, t)`.
 pub fn objects(i: usize, t: f64) -> Vec<Obj> {
     use Kind::*;
@@ -65,11 +91,7 @@ pub fn objects(i: usize, t: f64) -> Vec<Obj> {
         if i != 5 || n.is_multiple_of(3) {
             list.push(Obj {
                 z,
-                x: if i == 5 {
-                    12.0 - ((t * 5.0 + (n * 3) as f64) % 24.0)
-                } else {
-                    x
-                },
+                x: if i == 5 { truck(t + n as f64 * 0.6) } else { x },
                 kind: kind[n % kind.len()],
             });
         }

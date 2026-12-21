@@ -10,6 +10,7 @@ import {
   next,
   rank,
   objects,
+  truck,
 } from '../src/turbo/race.js'
 const start = (i = 0, n = 1) =>
   race(
@@ -187,6 +188,25 @@ test('BR-11 jump, ice, sand, truck, oil, water, time, turbo', () => {
   const storm = cross(7)
   assert.ok(run(storm, 1, 61).v > 82)
   assert.ok(run(storm, 1, 65).v <= 82)
+})
+test('motorway trucks shuttle between the kerbs without leaving the road', () => {
+  const xs = []
+  for (let t = 0; t <= 30; t += 0.05) xs.push(truck(t))
+  const near = Math.min(...xs),
+    far = Math.max(...xs)
+  // Cab nose and rear wheels stay inside the kerbs (4.35 m, 0.65 m a unit).
+  assert.ok(near * 0.65 - 3.4 >= -4.35 && far * 0.65 + 2.95 <= 4.35)
+  // Never jumps: it moves at most its driving speed.
+  for (let k = 1; k < xs.length; k++)
+    assert.ok(Math.abs(xs[k] - xs[k - 1]) <= 2 * 0.05 + 1e-9)
+  // In cab first, stop, reverse, stop, in again.
+  const phases = []
+  for (let k = 1; k < xs.length; k++) {
+    const m = Math.sign(Math.round((xs[k] - xs[k - 1]) * 1e6))
+    if (m !== phases.at(-1)) phases.push(m)
+  }
+  assert.deepEqual(phases.slice(0, 5), [-1, 0, 1, 0, -1])
+  assert.equal(truck(0), far)
 })
 test('BR-15 distance points stop at expiry and finish', () => {
   const r = start(),
