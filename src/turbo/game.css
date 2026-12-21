@@ -323,6 +323,13 @@
   max-width: 450px;
   margin: 3px 0;
 }
+#turbo .monitor label.pick {
+  grid-template-columns: minmax(5.5em, max-content) 1fr;
+}
+#turbo .monitor label.pick select {
+  padding: 4px 8px;
+  margin: 0;
+}
 #turbo .monitor input {
   width: auto;
   flex: 1;

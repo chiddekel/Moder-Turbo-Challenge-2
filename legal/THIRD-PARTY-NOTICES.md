@@ -32,6 +32,8 @@ These are the `dependencies` in `package.json`. They are bundled into `dist/asse
 | Component | Version | Licence | Copyright notice | Source / licence file |
 |---|---|---|---|---|
 | three.js | 0.180.0 | MIT | `Copyright © 2010-2025 three.js authors` | https://threejs.org/ · `node_modules/three/LICENSE` · shipped as `THREE-LICENSE.txt` |
+| crt-beans (CRT2 screen: shaders and presets, unmodified) | commit 46fb2eb | MIT | `Copyright (c) 2024 Andrew Duffey` | https://github.com/aduffey/crt-beans · `src/turbo/crt-beans/LICENSE` · shipped as `CRT-BEANS-LICENSE.txt` |
+| Blue noise texture (in crt-beans) | — | CC0 1.0 | none required | https://github.com/Calinou/free-blue-noise-textures |
 
 Only the core `three` package is imported (`src/**`: 83 imports of `'three'`, no `three/addons` or `three/examples`).
 

@@ -27,12 +27,13 @@ cp "$here/icon.png" "$out/icon.png"
 # distribution of MIT, BSD, Apache-2.0 and LGPL code must carry them.
 [[ -f $cef/CREDITS.html ]] || { echo "no Chromium CREDITS.html in $cef" >&2; exit 1; }
 cef_licence=$cef/LICENSE.txt; [[ -f $cef_licence ]] || cef_licence=$root/legal/CEF-LICENSE.txt
-for f in "$root/LICENSE" "$root/THREE-LICENSE.txt" "$cef_licence" "$root/legal/RUST-CRATES-LICENSES.txt" \
+for f in "$root/LICENSE" "$root/THREE-LICENSE.txt" "$root/src/turbo/crt-beans/LICENSE" "$cef_licence" "$root/legal/RUST-CRATES-LICENSES.txt" \
   "$root/legal/THIRD-PARTY-NOTICES.md" "$root/legal/EULA.md" "$root/legal/EULA.pl.md"; do
   [[ -f $f ]] || { echo "missing licence file $f" >&2; exit 1; }
 done
 cp "$root/LICENSE" "$out/licenses/LICENSE.txt"
 cp "$root/THREE-LICENSE.txt" "$root/legal/RUST-CRATES-LICENSES.txt" "$root/legal/THIRD-PARTY-NOTICES.md" "$out/licenses/"
+cp "$root/src/turbo/crt-beans/LICENSE" "$out/licenses/CRT-BEANS-LICENSE.txt"
 cp "$cef_licence" "$out/licenses/CEF-LICENSE.txt"
 cp "$cef/CREDITS.html" "$out/licenses/Chromium-CREDITS.html"
 cp "$root/legal/EULA.md" "$out/EULA.txt"

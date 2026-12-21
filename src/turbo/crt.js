@@ -279,11 +279,34 @@ void main() {
   color = vec4(pow(min(light, vec3(1.0)), vec3(1.0 / 2.2)), 1.0);
 }`
 
+// The selected tube in a WebGL2 context: CRT (classicScreen below) or CRT2
+// (crt-beans, beans.js, loaded on first use). Same draw contract for both.
+export function screen(gl) {
+  const classic = classicScreen(gl)
+  let crt2 = null,
+    loading = false
+  return function draw(signal, width, height, knobs, sharp = false, steady = false) {
+    if (knobs.model === 'crt2') {
+      if (crt2) return crt2(signal, width, height, { ...knobs, columns: COLUMNS, rows: ROWS }, sharp)
+      if (!loading) {
+        loading = true
+        import('./beans.js')
+          .then((m) => {
+            crt2 = m.beans(gl)
+            dispatchEvent(new Event('crtready'))
+          })
+          .catch((e) => console.error('CRT2: ' + e))
+      }
+    }
+    return classic(signal, width, height, knobs, sharp, steady)
+  }
+}
+
 // Tube core in a WebGL2 context. It owns its programs, vertex array and
 // afterglow buffers; the signal is a texture of COLUMNS x ROWS given at
 // each draw. It draws to the default framebuffer and leaves GL state
 // changed: a host such as three.js must reset its state cache afterwards.
-export function screen(gl) {
+function classicScreen(gl) {
   function program(fragment) {
     const p = gl.createProgram()
     for (const [type, text] of [
@@ -499,6 +522,11 @@ export function crt() {
   let box = null,
     on = true,
     live = false
+  // Contrast, brightness and age 0-100; the tube model (see adjust below).
+  let knobs = { contrast: 50, brightness: 50, age: 35, model: 'crt' }
+  try {
+    knobs = { ...knobs, ...JSON.parse(localStorage.getItem('turbo-crt')) }
+  } catch {}
   const gl = glow.getContext('webgl2', {
     alpha: false,
     antialias: false,
@@ -534,22 +562,30 @@ export function crt() {
     settle()
   }
   const resized = new ResizeObserver(buildMask)
+  addEventListener('crtready', () => settle(1500))
   addEventListener('resize', buildMask)
 
   // Contrast and brightness, 0-100 each; 50/50 is the picture as sent.
   // Contrast is the video gain (x0.25 to x4), brightness the black level
   // (+-0.12 of full light), both ahead of the gun.
-  let knobs = { contrast: 50, brightness: 50, age: 35 }
-  try {
-    knobs = { ...knobs, ...JSON.parse(localStorage.getItem('turbo-crt')) }
-  } catch {}
   function adjust(name, value) {
     knobs = { ...knobs, [name]: Math.max(0, Math.min(100, Math.round(value))) }
     settle()
+    save()
+    return knobs[name]
+  }
+  function save() {
     try {
       localStorage.setItem('turbo-crt', JSON.stringify(knobs))
     } catch {}
-    return knobs[name]
+  }
+  // CRT or CRT2 (crt-beans). CRT2 draws its own mask: the face layer steps aside.
+  function setModel(model) {
+    knobs = { ...knobs, model: model === 'crt2' ? 'crt2' : 'crt' }
+    save()
+    show()
+    settle(1500)
+    return knobs.model
   }
 
   // The still tube draws after a new picture or a change and for a few
@@ -596,8 +632,8 @@ export function crt() {
     settle()
   }
   function show() {
-    faceUp = on
-    face.hidden = !on
+    faceUp = on && knobs.model !== 'crt2'
+    face.hidden = !faceUp
     glow.style.display = on && !live ? '' : 'none'
     box?.classList.toggle('crt', on && !live)
   }
@@ -689,5 +725,7 @@ export function crt() {
     on: () => on,
     knobs: () => ({ ...knobs }),
     adjust,
+    model: () => knobs.model,
+    setModel,
   })
 }

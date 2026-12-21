@@ -62,6 +62,7 @@ export const STRINGS = {
   },
   monitor: { en: 'CRT monitor', pl: 'Monitor CRT', de: 'CRT-Monitor', es: 'Monitor CRT', fr: 'Moniteur CRT', pt: 'Monitor CRT', it: 'Monitor CRT', tr: 'CRT monitör', ru: 'ЭЛТ-монитор', zh: 'CRT 显示器', ja: 'CRT モニター', ko: 'CRT 모니터' },
   brightness: { en: 'Brightness', pl: 'Jasność', de: 'Helligkeit', es: 'Brillo', fr: 'Luminosité', pt: 'Brilho', it: 'Luminosità', tr: 'Parlaklık', ru: 'Яркость', zh: '亮度', ja: '明るさ', ko: '밝기' },
+  crtModel: { en: 'Screen', pl: 'Ekran', de: 'Bildschirm', es: 'Pantalla', fr: 'Écran', pt: 'Tela', it: 'Schermo', tr: 'Ekran', ru: 'Экран', zh: '屏幕', ja: '画面', ko: '화면' },
   tvAge: { en: 'TV age', pl: 'Wiek telewizora', de: 'Alter des Fernsehers', es: 'Edad del televisor', fr: 'Âge du téléviseur', pt: 'Idade da TV', it: 'Età del televisore', tr: 'Televizyon yaşı', ru: 'Возраст телевизора', zh: '电视机龄', ja: 'テレビの年式', ko: 'TV 연식' },
   contrast: { en: 'Contrast', pl: 'Kontrast', de: 'Kontrast', es: 'Contraste', fr: 'Contraste', pt: 'Contraste', it: 'Contrasto', tr: 'Kontrast', ru: 'Контраст', zh: '对比度', ja: 'コントラスト', ko: '대비' },
   knobKeys: {
