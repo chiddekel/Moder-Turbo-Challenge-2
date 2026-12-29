@@ -1,4 +1,5 @@
 import { Renderer } from '../renderer.js'
+import { t } from './i18n.js'
 import { Motor } from '../motor.js'
 import { SunCache } from '../sun-cache.js'
 import { Group, NearestFilter, WebGLRenderTarget } from 'three'
@@ -243,9 +244,7 @@ function mirrors(game) {
 export async function renderer(canvas, configs, start, report, tube) {
   const split = configs.length === 2
   const game = new Renderer(canvas, (v) =>
-    report(
-      'Wczytywanie krajobrazu · ' + Math.min(95, Math.round(v * 100)) + '%',
-    ),
+    report(t('loadingLandscape', { p: Math.min(95, Math.round(v * 100)) })),
   )
   await game.prepare(0, () => {
     game.force = true
@@ -274,6 +273,9 @@ export async function renderer(canvas, configs, start, report, tube) {
       low.mirror,
     )
   }
+  // The console frame: hard pixel edges, no dither, no temporal or
+  // stochastic smoothing. The tube (CRT or CRT2) does the rest.
+  game.u.crisp.value = 1
   const flora = split ? await plantFlora(game) : null
   const mirror = split ? mirrors(game) : null
   // Over a log the whole car pitches about its lateral axis, wheels
@@ -322,6 +324,14 @@ export async function renderer(canvas, configs, start, report, tube) {
       opacity: '',
     })
     game.resize()
+    // One drawn pixel per signal pixel: a fractional devicePixelRatio
+    // rounds the CSS box, and any resampling into the signal would soften
+    // the edges the tube is meant to resolve.
+    const frame = game.mainTarget
+    if (frame.width !== cols || frame.height !== rows) {
+      frame.setSize(cols, rows)
+      game.optics.resize(cols, rows, game.optics.u.airQuality.value)
+    }
     Object.assign(canvas.style, { width: '100%', height: '100%' })
     game.r.setSize(
       Math.round(innerWidth * dpr),
@@ -383,6 +393,10 @@ export async function renderer(canvas, configs, start, report, tube) {
       if (to === null) {
         const rows = split ? ROWS / 2 : ROWS
         signal.viewport.set(0, split ? (1 - slot) * rows : 0, COLUMNS, rows)
+        // The pass clears its target: keep the clear in this view's rows,
+        // or the second split view wipes the first.
+        signal.scissor.copy(signal.viewport)
+        signal.scissorTest = split
         to = signal
       }
       return target.call(this, to, ...rest)
@@ -401,7 +415,7 @@ export async function renderer(canvas, configs, start, report, tube) {
       game.changeCar(i % 2, paint[local[0].id])
       game.rig.style = [1, 4, 7].includes(i) ? 'sunset' : 'afternoon'
       game.optics.u.turboStage.value = i
-      game.optics.u.turboDither.value = 1
+      game.optics.u.turboConsole.value = 1
       current = i
     }
     const items = objects(i, t)
@@ -411,7 +425,8 @@ export async function renderer(canvas, configs, start, report, tube) {
     // together both draw every frame.
     // The same holds while the GPU cannot draw both views in one display
     // frame: the screen and the tube stay at 60 Hz.
-    const far = split && (busy || Math.abs(local[0].z - local[1].z) > 60)
+    // Trailer capture (?capture) has all the time it needs: both, always.
+    const far = split && !capture && (busy || Math.abs(local[0].z - local[1].z) > 60)
     turn ^= 1
     for (const [j, p] of local.entries()) {
       if (far && j !== turn) continue
@@ -441,6 +456,7 @@ export async function renderer(canvas, configs, start, report, tube) {
   // Frame pacing for split screen: two display intervals in a row above
   // 17.5 ms mean both views no longer fit in a frame. Then the views take
   // turns; after 20 calm seconds both are tried again for a moment.
+  const capture = new URLSearchParams(location.search).has('capture')
   let busy = false,
     slow = 0,
     previous = 0,
@@ -469,7 +485,7 @@ export async function renderer(canvas, configs, start, report, tube) {
     stats.draw++
     stats.drawMs += performance.now() - t0
   }
-  report('Przygotowywanie lakieru, świateł i odbić…')
+  report(t('preparingPaint'))
   await new Promise((resolve) => setTimeout(resolve, 0))
   const preview = race(start, configs)
   draw(preview, preview.players)

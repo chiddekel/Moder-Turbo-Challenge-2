@@ -2,7 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import WebSocket from 'ws'
-import { serve } from '../server/turbo.mjs'
+import { serve } from '../tools/lan-host.mjs'
+import { readFrame } from '../src/turbo/lan-frame.js'
+import { stages } from '../src/turbo/race.js'
+// Runs against the Rust LAN host that the desktop app embeds.
 test(
   'AT-08 BR-20 both clients agree after timeout',
   { timeout: 32000 },
@@ -30,6 +33,8 @@ test(
                     ),
                   )
                   socket.on('message', (raw) => {
+                    // Every frame from the real host passes the client's check.
+                    assert.ok(readFrame(String(raw), stages.length), 'frame rejected: ' + String(raw).slice(0, 200))
                     const state = JSON.parse(raw)
                     if (state.r.done) resolve(state)
                   })

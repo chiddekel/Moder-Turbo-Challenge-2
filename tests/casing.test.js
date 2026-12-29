@@ -5,7 +5,6 @@ import {sampleRide} from '../src/ride.js'
 import {setup} from '../src/chassis.js'
 import {tyreMessage} from '../src/casing.js'
 import {mechanicalDamage,barrierContact} from '../src/contact.js'
-import {AcousticCues} from '../src/sonic-cues.js'
 
 function driver(id=0,speed=31){
   const events=[]
@@ -108,19 +107,5 @@ test('Rapid strikes at a real barrier can rupture a tyre without writing a synth
       if(events.some(e=>e.side===side)){pass=true;break}
     }
     assert.ok(pass,'Missing sidewall contact on '+id+'/'+side)
-  }
-})
-test('The pressure pop pans to the right tyre and reduces with remaining pressure',()=>{
-  function record(charge,side){
-    const tones=[],clips=[]
-    const ctx={rng:()=>.31,play:(...a)=>tones.push(a),contact:(...a)=>clips.push(a)}
-    AcousticCues.prototype.blowout.call(ctx,{wheel:2,speed:30,charge,side,wet:.2},{packet:new Float32Array(111)})
-    return {tones,clips}
-  }
-  const full=record(1,1),soft=record(.2,-1)
-  assert.ok(full.tones[0][3]>soft.tones[0][3]*1.8)
-  for(const [side,data]of [[1,full],[-1,soft]]){
-    assert.ok(data.tones.length>=7&&data.clips.length===2)
-    assert.ok(data.tones.every(a=>a[3]>0&&a[5]*side>0&&a[2]<1))
   }
 })

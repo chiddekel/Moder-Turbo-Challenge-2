@@ -1,0 +1,12 @@
+[package]
+name = "turbo-sim"
+description = "Rust port of the Modern Turbo Challenge race simulation (src/turbo/race.js)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

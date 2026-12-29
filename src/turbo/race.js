@@ -29,6 +29,30 @@ const clamp = (v, a, b) => Math.max(a, Math.min(v, b))
 // Snow climbs into the 16.0–18.3 km firn band; Desert stays on the dry lowland.
 export const starts = [3890, 960, 11200, 15200, 8600, 7300, 2950, 18400]
 export const distance = (i, z) => starts[i] + z
+// Motorway trucks shuttle across the road and never leave it: past the
+// kerbs there is only the drop. From one kerb they drive cab first to the
+// other, stop, back up trailer first, stop, and drive in again. Turn points
+// come from the road (kerb 4.35 m from the centre, src/road.js) and the
+// truck as drawn in route-props.js (cab nose 3.4 m ahead of its centre,
+// rear wheels 2.95 m behind), in race units (0.65 m each).
+const KERB = 4.35 - 0.1,
+  UNIT = 0.65,
+  NEAR = -(KERB - 3.4) / UNIT, // cab nose at the far kerb
+  FAR = (KERB - 2.95) / UNIT, // trailer wheels at the near kerb
+  AHEAD = 2, // units/s driving in
+  BACK = 1.5, // units/s reversing
+  HALT = 1.5 // s stopped at each kerb
+export function truck(t) {
+  const span = FAR - NEAR,
+    go = span / AHEAD,
+    back = span / BACK,
+    period = go + back + 2 * HALT,
+    s = ((t % period) + period) % period
+  if (s < go) return FAR - AHEAD * s
+  if (s < go + HALT) return NEAR
+  if (s < go + HALT + back) return NEAR + BACK * (s - go - HALT)
+  return FAR
+}
 export function objects(i, t) {
   const list = []
   for (let n = 0; n < length(i) / 150; n++) {
@@ -47,7 +71,7 @@ export function objects(i, t) {
     if (i !== 5 || n % 3 === 0)
       list.push({
         z,
-        x: i === 5 ? 12 - ((t * 5 + n * 3) % 24) : x,
+        x: i === 5 ? truck(t + n * 0.6) : x,
         type: kind[n % kind.length],
       })
     if (i === 0 && n % 2 === 0) list.push({ z: z + 13, x, type: 'water' })

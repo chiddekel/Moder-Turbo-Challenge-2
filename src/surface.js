@@ -262,7 +262,7 @@ void main(){
 }`
 const groundFrag=forestGLSL+soilGLSL+alpineSurface+/*glsl*/`
 uniform sampler2D schist,chip,slate;
-uniform float damp;
+uniform float damp,crisp;
 uniform vec2 canopySample;
 `+highland+/*glsl*/`
 void main(){
@@ -282,7 +282,7 @@ void main(){
   float reach=abs(delta)/(delta>0.?terrainReach.x:terrainReach.y);
   if(reach>.68){
     float cover=smoothstep(.878,.992,reach);
-    float phase=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+canopySample.x);
+    float phase=mix(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+canopySample.x),.5,crisp);
     if(cover>phase)discard;
     if(reach>=.837){
       gl_FragColor=vec4(aerial(highlandColour(P,n),P),1.);

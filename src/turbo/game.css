@@ -317,11 +317,18 @@
 }
 #turbo .monitor label {
   display: grid;
-  grid-template-columns: 5.5em 26px 1fr 26px 2.2em;
+  grid-template-columns: minmax(5.5em, max-content) 26px 1fr 26px 2.2em;
   align-items: center;
   gap: 8px;
   max-width: 450px;
   margin: 3px 0;
+}
+#turbo .monitor label.pick {
+  grid-template-columns: minmax(5.5em, max-content) 1fr;
+}
+#turbo .monitor label.pick select {
+  padding: 4px 8px;
+  margin: 0;
 }
 #turbo .monitor input {
   width: auto;
@@ -363,4 +370,178 @@
   letter-spacing: 0;
   font-weight: normal;
   color: #edf4ff99;
+}
+/* Desktop app only (?desktop): quit link and build version. */
+#turbo #quit {
+  display: inline-block;
+  margin-top: 1vh;
+}
+#turbo #windowmode {
+  display: block;
+  margin-top: 2vh;
+  font: 15px Arial;
+  color: #edf4ff;
+}
+#turbo #windowmode input {
+  width: auto;
+  padding: 0;
+  margin: 0 0.5em 0 0;
+  accent-color: #dfff53;
+}
+#turbo #promode {
+  display: block;
+  margin-top: 1vh;
+  font: 13px Arial;
+  color: #edf4ff;
+}
+#turbo #promode[hidden] {
+  display: none;
+}
+#turbo #promode select {
+  width: auto;
+  margin-left: 0.5em;
+  padding: 6px;
+}
+#turbo #version {
+  display: block;
+  margin-top: 2vh;
+  opacity: 0.6;
+  letter-spacing: 0.12em;
+}
+/* Pause menu: centred over the frozen race. */
+#turbo #pausemenu {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #05141f99, #020a10e6 70%);
+  backdrop-filter: blur(6px) saturate(0.7);
+  animation: pause-fade 0.18s ease-out;
+}
+#turbo #pausemenu[hidden] {
+  display: none;
+}
+#turbo #pausemenu > div {
+  min-width: min(380px, 86vw);
+  padding: 4vh 44px 3vh;
+  text-align: center;
+  background: linear-gradient(180deg, #0d2230f2, #06121bf2);
+  border: 1px solid #dfff5340;
+  border-top: 3px solid #dfff53;
+  border-radius: 10px;
+  box-shadow:
+    0 24px 80px #000a,
+    0 0 0 1px #0006;
+  animation: pause-pop 0.22s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+#turbo #pausemenu h2 {
+  font-size: clamp(44px, 5.5vw, 84px);
+  margin: 1.5vh 0 3vh;
+}
+#turbo #pausemenu nav {
+  display: grid;
+  gap: 10px;
+}
+#turbo #pausemenu button {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 14px 20px;
+  background: #182934;
+  color: #edf4ff;
+  border: 1px solid #ffffff2a;
+  font: bold italic 18px Arial;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition:
+    background 0.12s,
+    color 0.12s,
+    transform 0.12s;
+}
+#turbo #pausemenu button:focus,
+#turbo #pausemenu button:hover {
+  outline: none;
+  background: #dfff53;
+  color: #101920;
+  transform: scale(1.04);
+}
+#turbo #pausemenu button[data-a='quit']:focus,
+#turbo #pausemenu button[data-a='quit']:hover {
+  background: #ff5d4f;
+  color: white;
+}
+#turbo #pausemenu p {
+  margin: 3vh 0 0;
+  font-size: 13px;
+  opacity: 0.65;
+}
+@keyframes pause-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pause-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #turbo #pausemenu,
+  #turbo #pausemenu > div {
+    animation: none;
+  }
+}
+#turbo #langpick {
+  display: block;
+  margin-top: 2vh;
+  font: 15px Arial;
+  color: #edf4ff;
+}
+#turbo #langpick select {
+  width: auto;
+  margin-left: 0.5em;
+  padding: 6px 8px;
+}
+/* Driver name, under the driver's gearbox and throttle picks. */
+#turbo fieldset input.name {
+  width: calc(94% + 4px);
+}
+/* Hall of Fame: link on the title, table on its own screen. */
+#turbo #hall {
+  display: block;
+  margin-top: 2vh;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+#turbo #hallstage {
+  width: auto;
+  margin: 1vh 0 2vh;
+}
+#turbo #halltable {
+  border-collapse: collapse;
+  min-width: min(420px, 100%);
+  margin-bottom: 2vh;
+  font: 15px/1.6 Arial;
+  color: #edf4ff;
+}
+#turbo #halltable th {
+  text-align: left;
+  font-weight: normal;
+  opacity: 0.6;
+  border-bottom: 1px solid #ffffff44;
+}
+#turbo #halltable td,
+#turbo #halltable th {
+  padding: 2px 14px 2px 0;
+}
+#turbo #halltable td:nth-child(n + 3),
+#turbo #halltable th:nth-child(n + 3) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#turbo #halltable tbody tr:first-child {
+  color: #dfff53;
+  font-weight: bold;
 }

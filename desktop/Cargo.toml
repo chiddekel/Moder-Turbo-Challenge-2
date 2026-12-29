@@ -1,0 +1,26 @@
+[workspace]
+resolver = "3"
+members = ["sim", "lan", "app"]
+
+[workspace.package]
+# Kept in step with package.json by steam/build.sh.
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+turbo-sim = { path = "sim" }
+turbo-lan = { path = "lan" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros"] }
+tokio-tungstenite = "0.30"
+url = "2"
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+# The Chromium engine. Bump here (and `cargo update -p cef`) to update Chromium.
+cef = { version = "=151.1.0", default-features = false, features = ["build-util"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

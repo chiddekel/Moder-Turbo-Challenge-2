@@ -297,7 +297,7 @@ export class CrashFX {
     if(this.traffic.size||this.parked.size)this.trackTraffic(s,trafficLookup)
     if(this.player.wave.w)this.player.advance(dt)
     if(this.traffic.size)for(const {panels} of this.traffic.values())if(panels.wave.w)panels.advance(dt)
-    if((s.competing&&s.race||s.pair)&&s.nearby?.length&&trafficLookup&&dt>0)this.readRivals(s,trafficLookup)
+    if(s.competing&&s.race&&s.nearby?.length&&trafficLookup&&dt>0)this.readRivals(s,trafficLookup)
     const mask=s.ride?.burstMask||0
     const blown=mask&~this.burstMask
     this.burstMask=mask
