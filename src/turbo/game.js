@@ -18,6 +18,7 @@ import { LANGUAGES, lang, setLang, t, simText } from './i18n.js'
 import { readFrame, esc } from './lan-frame.js'
 import { engineSound } from './engine-sound.js'
 import { drive, lane } from './driver.js'
+import { TITLE, NAME_LENGTH, label, loadNames, saveNames, hall, enter } from './hall.js'
 
 const layouts = [
   ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'],
@@ -26,7 +27,8 @@ const layouts = [
 function controls(id) {
   return `<fieldset><legend>${t('driver', { n: id + 1 })} · ${id ? 'WASD / F' : t('arrowsSpace')}</legend>
  <select aria-label="${t('gearbox')}"><option>${t('automatic')}</option><option>${t('manual')}</option></select>
- <select aria-label="${t('throttle')}"><option>${t('gasDirection')}</option><option>${t('gasButton')}</option></select></fieldset>`
+ <select aria-label="${t('throttle')}"><option>${t('gasDirection')}</option><option>${t('gasButton')}</option></select>
+ <input class="name" maxlength="${NAME_LENGTH}" placeholder="${t('driverName')}" aria-label="${t('driverName')}" spellcheck="false" autocomplete="off"></fieldset>`
 }
 // One accent per stage, read by the HUD and the stage card.
 const accent = [
@@ -88,6 +90,7 @@ export function turbo() {
  <input id="room" placeholder="${t('lanRoom')}" pattern="[a-zA-Z0-9_\\-]{4,32}" title="${t('roomRule')}">
  ${desktop ? `<input id="host" placeholder="${t('lanHost')}" maxlength="64" spellcheck="false">` : ''}
  <button>${t('start')}　→</button><p id="preview"></p></form>
+ <a href="#" id="hall">${TITLE}</a>
  <label id="langpick">${t('language')} <select id="lang">${LANGUAGES.map(([c, name]) => `<option value="${c}"${c === lang() ? ' selected' : ''}>${name}</option>`).join('')}</select></label>
  ${desktop ? `<a href="#" id="quit">${t('quitGame')}</a><label id="windowmode"><input type="checkbox" id="fullscreen"> ${t('fullscreen')}</label><label id="promode" hidden>${t('proMode')} <select id="mode"></select></label><small id="version"></small>` : ''}</article></section>`
   const $ = (s) => document.querySelector('#turbo ' + s),
@@ -108,6 +111,8 @@ export function turbo() {
   const screenPick = $('#crtmodel')
   screenPick.value = tube.model()
   screenPick.onchange = () => (screenPick.value = tube.setModel(screenPick.value))
+  // The C key changes the screen too.
+  addEventListener('crtknobs', () => (screenPick.value = tube.model()))
   for (const name of ['brightness', 'contrast', 'age']) {
     const knob = $('#' + name),
       shown = knob.parentNode.querySelector('output')
@@ -193,6 +198,40 @@ export function turbo() {
       e.preventDefault()
       quitGame()
     }
+  }
+  // Driver names: remembered in the browser, shown instead of G1, G2.
+  const nameFields = [...form.querySelectorAll('input.name')]
+  const typed = loadNames()
+  nameFields.forEach((f, j) => (f.value = typed[j] || ''))
+  const keepNames = () => saveNames(nameFields.map((f) => f.value))
+  for (const f of nameFields) f.onchange = keepNames
+  let names = []
+  // A driver of this screen goes by the typed name; LAN guests by G1, G2.
+  const who = (p) => {
+    const j = p.id - offset,
+      here = j >= 0 && j < (config?.length ?? 0)
+    return here ? label(names, j) : 'G' + (p.id + 1)
+  }
+  $('#hall').onclick = (e) => {
+    e.preventDefault()
+    showHall(Math.max(0, stage()))
+  }
+  function showHall(i) {
+    const rows = hall(i)
+    panel.innerHTML = `<small>MODERN TURBO CHALLENGE</small><h2>${TITLE}</h2>
+ <select id="hallstage" aria-label="${t('stage')}">${stages.map((name, j) => `<option value="${j}"${j === i ? ' selected' : ''}>0${j + 1} / ${name}</option>`).join('')}</select>
+ ${
+   rows.length
+     ? `<table id="halltable"><thead><tr><th>#</th><th>${t('name')}</th><th>${t('points')}</th><th>${t('seconds')}</th></tr></thead><tbody>${rows
+         .map(
+           (e, n) =>
+             `<tr><td>${n + 1}</td><td>${esc(e.name)}</td><td>${e.points}</td><td>${e.time == null ? '—' : e.time.toFixed(2)}</td></tr>`,
+         )
+         .join('')}</tbody></table>`
+     : `<p>${t('noResults')}</p>`
+ }
+ <a href="${menuUrl()}">${t('back')}</a>`
+    $('#hallstage').onchange = (e) => showHall(+e.target.value)
   }
   const count = () => $('#drivers').selectedIndex + 1
   const stage = () => decode($('#code').value)
@@ -485,7 +524,12 @@ export function turbo() {
               best = Math.max(points, Number(localStorage.getItem(k)) || 0)
               localStorage.setItem(k, best)
             } catch {}
-            return `<p>G${p.id + 1} · ${esc(simText(p.end))} ${p.finish ? '#' + rank(r, p) + ' · ' + p.finish.toFixed(2) + ' ' + t('seconds') : ''}<br>${points} ${t('points')} · ${t('record', { n: best })}</p>`
+            const mine = p.id >= offset && p.id < offset + config.length,
+              place =
+                mine && !demo && !stepped
+                  ? enter(r.i, { name: who(p), points, time: p.finish || null })
+                  : 0
+            return `<p>${esc(who(p))} · ${esc(simText(p.end))} ${p.finish ? '#' + rank(r, p) + ' · ' + p.finish.toFixed(2) + ' ' + t('seconds') : ''}<br>${points} ${t('points')} · ${t('record', { n: best })}${place ? ` · ${TITLE} #${place}` : ''}</p>`
           })
           .join('')
         show(
@@ -511,12 +555,11 @@ export function turbo() {
         .map(
           (
             p,
-          ) => `<section style="height:${100 / local.length}%;--accent:${accent[r.i]}"><header>0${r.i + 1}　${stages[r.i]} · ${model(r.i)}<br>G${p.id + 1}　#${rank(r, p)}/${r.players.length}　${r.players
+          ) => `<section style="height:${100 / local.length}%;--accent:${accent[r.i]}"><header>0${r.i + 1}　${stages[r.i]} · ${model(r.i)}<br>${esc(who(p))}　#${rank(r, p)}/${r.players.length}　${r.players
             .filter((q) => q !== p)
             .map(
               (q) =>
-                'G' +
-                (q.id + 1) +
+                esc(who(q)) +
                 ' ' +
                 (q.z > p.z ? '+' : '') +
                 Math.round(q.z - p.z) +
@@ -537,6 +580,8 @@ export function turbo() {
     e.preventDefault()
     start = stage()
     if (start < 0) return
+    keepNames()
+    names = nameFields.map((f) => f.value)
     const room = $('#room').value
     config = Array.from(fields)
       .slice(0, count())

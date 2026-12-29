@@ -92,6 +92,13 @@ let faceUp = false
 const power = { on: performance.now(), off: 0 }
 export const OFF_MS = 450
 
+// The C key steps round the screens: CRT, CRT2, no tube, CRT again.
+export function nextScreen(on, model) {
+  if (!on) return { on: true, model: 'crt' }
+  if (model !== 'crt2') return { on: true, model: 'crt2' }
+  return { on: false, model: 'crt2' }
+}
+
 // Power-on and power-off envelope at time `now` (ms): warm-up light level,
 // degauss strength, and the raster's vertical/horizontal size while it
 // collapses to a line and then a dot.
@@ -676,6 +683,15 @@ export function crt() {
     show()
     settle(1600)
   }
+  // CRT, CRT2, off, CRT... The model changes at once; off and on go
+  // through the power switch, so the raster collapses and warms up.
+  function cycle() {
+    if (!gl || switching) return
+    const next = nextScreen(on, knobs.model)
+    if (next.model !== knobs.model) setModel(next.model)
+    if (next.on !== on) toggle()
+    dispatchEvent(new Event('crtknobs'))
+  }
   // On-screen display of the monitor, drawn over the tube.
   const osd = document.createElement('div')
   osd.style.cssText =
@@ -710,7 +726,7 @@ export function crt() {
   addEventListener('keydown', (e) => {
     // Typing a stage code or a room name never touches the monitor.
     if (e.target.closest?.('input, select, textarea')) return
-    if (e.code === 'KeyC') toggle()
+    if (e.code === 'KeyC') cycle()
     const key = keys[e.code]
     if (!key || !on) return
     adjust(key[0], knobs[key[0]] + key[1])
@@ -721,6 +737,7 @@ export function crt() {
     attach,
     still,
     toggle,
+    cycle,
     live: goLive,
     on: () => on,
     knobs: () => ({ ...knobs }),

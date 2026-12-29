@@ -504,3 +504,44 @@
   margin-left: 0.5em;
   padding: 6px 8px;
 }
+/* Driver name, under the driver's gearbox and throttle picks. */
+#turbo fieldset input.name {
+  width: calc(94% + 4px);
+}
+/* Hall of Fame: link on the title, table on its own screen. */
+#turbo #hall {
+  display: block;
+  margin-top: 2vh;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+#turbo #hallstage {
+  width: auto;
+  margin: 1vh 0 2vh;
+}
+#turbo #halltable {
+  border-collapse: collapse;
+  min-width: min(420px, 100%);
+  margin-bottom: 2vh;
+  font: 15px/1.6 Arial;
+  color: #edf4ff;
+}
+#turbo #halltable th {
+  text-align: left;
+  font-weight: normal;
+  opacity: 0.6;
+  border-bottom: 1px solid #ffffff44;
+}
+#turbo #halltable td,
+#turbo #halltable th {
+  padding: 2px 14px 2px 0;
+}
+#turbo #halltable td:nth-child(n + 3),
+#turbo #halltable th:nth-child(n + 3) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#turbo #halltable tbody tr:first-child {
+  color: #dfff53;
+  font-weight: bold;
+}

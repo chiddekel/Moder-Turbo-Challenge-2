@@ -37,3 +37,14 @@ test('the window is whole fields below 100 Hz and one frame above', () => {
   assert.equal(windowFor(1 / 144), 1 / 144)
   assert.equal(BEAM.lines * BEAM.line < BEAM.field, true)
 })
+
+import { nextScreen } from '../src/turbo/crt.js'
+test('the C key steps CRT, CRT2, off and back to CRT', () => {
+  let s = { on: true, model: 'crt' }
+  const seen = []
+  for (let i = 0; i < 4; i++) {
+    s = nextScreen(s.on, s.model)
+    seen.push(s.on ? s.model : 'off')
+  }
+  assert.deepEqual(seen, ['crt2', 'off', 'crt', 'crt2'])
+})

@@ -115,7 +115,7 @@ try {
   await page.click('#turbo button')
   assert.equal(await page.evaluate(() => state()), undefined)
   await page.fill('#code', '')
-  await page.selectOption('fieldset:first-of-type select:last-child', {
+  await page.selectOption('fieldset:first-of-type select:last-of-type', {
     index: 1,
   })
   await page.click('#turbo button')
