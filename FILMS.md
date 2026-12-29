@@ -58,7 +58,7 @@ node tools/trailer-finish.mjs treMotori --share
 - `tools/film-browser.mjs` sets the shot-specific lens and camera offsets and accumulates the exposure. With `boards` in place of `render`, it saves still previews. Use a separate reel name for those.
 - `tools/trailer-sfx.mjs` renders a 48 kHz stereo stem from the motion track and the engine DSP. `tools/trailer-mix.mjs` aligns the music from 152.325 seconds in the source file with ignition, shifts, the impact and the tail. It measures loudness on the mixed signal.
 - `tools/trailer-finish.mjs` encodes directly from the RGB takes. `--share` produces the smaller export. `--clean` removes the end title. The verification stage decodes every picture and checks frame timing, cut keyframes, colour tags, stereo audio, start time, duration and embedded credits.
-- The optional Windows helper `tools/capture-quiet.ps1` uses `temp/candidate/Strada.html`, waits for graphics headroom between shots and retains completed takes. Build its candidate with `$env:CANDIDATE='1'` before running `npm.cmd run portable`. Clear the variable for a normal offline build.
+- The optional Windows helper `tools/capture-quiet.ps1` uses `temp/candidate/ModernTurboChallenge.html`, waits for graphics headroom between shots and retains completed takes. Build its candidate with `$env:CANDIDATE='1'` before running `npm.cmd run portable`. Clear the variable for a normal offline build.
 
 ## Rebuilding the 30-second edit
 

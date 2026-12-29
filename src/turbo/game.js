@@ -1,0 +1,376 @@
+import { asset } from '../asset.js'
+import {
+  race,
+  tick,
+  next,
+  decode,
+  codes,
+  rank,
+  model,
+  stages,
+  gates,
+} from './race.js'
+import { renderer } from './view.js'
+import { crt } from './crt.js'
+import './game.css'
+
+const layouts = [
+  ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'],
+  ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyF'],
+]
+function controls(id) {
+  return `<fieldset><legend>Kierowca ${id + 1} · ${id ? 'WASD / F' : 'Strzałki / spacja'}</legend>
+ <select aria-label="Skrzynia"><option>Automat</option><option>Manualna</option></select>
+ <select aria-label="Gaz"><option>Gaz kierunkiem</option><option>Gaz przyciskiem</option></select></fieldset>`
+}
+function sound() {
+  const ctx = new AudioContext(),
+    engines = []
+  function tone(freq, type, volume, duration) {
+    const osc = ctx.createOscillator(),
+      gain = ctx.createGain()
+    osc.type = type
+    osc.frequency.value = freq
+    gain.gain.value = volume
+    osc.connect(gain).connect(ctx.destination)
+    osc.start()
+    if (duration) {
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration)
+      osc.stop(ctx.currentTime + duration)
+    }
+    return { osc, gain }
+  }
+  let thunder = -1
+  return (r, local) => {
+    if (r.paused || r.done) {
+      if (ctx.state === 'running') ctx.suspend()
+      return
+    }
+    if (ctx.state === 'suspended') ctx.resume()
+    if (r.i === 7 && Math.floor(r.t / 8) !== thunder) {
+      thunder = Math.floor(r.t / 8)
+      tone(42, 'sawtooth', 0.16, 1.8)
+    }
+    local.forEach((p, j) => {
+      const e = (engines[j] ??= {
+        ...tone(50, 'sawtooth', 0.02),
+        slip: tone(750, 'triangle', 0),
+      })
+      e.gain.gain.value = p.end ? 0 : 0.022
+      e.osc.frequency.value = p.rpm / 38
+      e.slip.gain.gain.value = p.skid && !p.end ? 0.045 : 0
+      if (p.event && p.event !== e.event)
+        tone(p.sound, p.sound === 65 ? 'square' : 'sine', 0.13, 0.42)
+      e.event = p.event
+    })
+  }
+}
+// One accent per stage, read by the HUD and the stage card.
+const accent = [
+  '#b6ff3b',
+  '#ffb238',
+  '#d8e6ee',
+  '#7fd8ff',
+  '#ff8a2a',
+  '#ff3d6e',
+  '#6effa8',
+  '#a98bff',
+]
+export function turbo() {
+  document.title = 'Modern Turbo Challenge'
+  document.documentElement.lang = 'pl'
+  document.body.innerHTML = `<section id="turbo"><canvas></canvas><div id="telemetry"></div><article>
+ <small>SERIA 08</small><h1>MODERN<br>TURBO<br><em>CHALLENGE</em></h1>
+ <form><select id="drivers" aria-label="Lokalni gracze"><option>1 kierowca</option><option>2 kierowców</option></select>
+ <input placeholder="Hasło etapu" maxlength="24" id="code">
+ ${controls(0)}${controls(1)}
+ <p>Pad lub klawiatura · Dół hamuje. Biegi ↑ / ↓, przy gazie kierunkiem trzymaj też przycisk.</p>
+ <div class="monitor"><b>Monitor CRT</b>
+ <label>Jasność <span class="step" role="button" tabindex="0" data-knob="brightness" data-step="-5" aria-label="Jasność minus">−</span><input type="range" id="brightness" min="0" max="100" step="1"><span class="step" role="button" tabindex="0" data-knob="brightness" data-step="5" aria-label="Jasność plus">+</span><output></output></label>
+ <label>Kontrast <span class="step" role="button" tabindex="0" data-knob="contrast" data-step="-5" aria-label="Kontrast minus">−</span><input type="range" id="contrast" min="0" max="100" step="1"><span class="step" role="button" tabindex="0" data-knob="contrast" data-step="5" aria-label="Kontrast plus">+</span><output></output></label>
+ <small>Klawisze: V / B jasność −/+, N / M kontrast −/+</small></div>
+ <input id="room" placeholder="Pokój LAN (opcjonalny)" pattern="[a-zA-Z0-9_\\-]{4,32}" title="4–32 znaki, litery łacińskie, cyfry, _ lub -">
+ <button>Start　→</button><p id="preview"></p></form>
+ <a href="?strada">Jazda swobodna · Passo Sera</a></article></section>`
+  const $ = (s) => document.querySelector('#turbo ' + s),
+    panel = $('article'),
+    form = $('form'),
+    fields = form.querySelectorAll('fieldset')
+
+  document
+    .querySelector('#turbo')
+    .style.setProperty(
+      '--poster',
+      'url("' + new URL(asset('./plates/2.webp'), document.baseURI).href + '")',
+    )
+  // The tube has been running since the loading screen: it moves onto the
+  // title, whose poster becomes its signal. The menu stays above the
+  // picture. In the race the game draws the tube itself.
+  const tube = crt()
+  for (const name of ['brightness', 'contrast']) {
+    const knob = $('#' + name),
+      shown = knob.parentNode.querySelector('output')
+    knob.value = shown.textContent = tube.knobs()[name]
+    knob.oninput = () => (shown.textContent = tube.adjust(name, +knob.value))
+    // Minus and plus beside each slider. They are not <button>s, so the
+    // form's only button stays Start.
+    for (const step of knob.parentNode.querySelectorAll('.step')) {
+      const press = (e) => {
+        e.preventDefault()
+        knob.value = shown.textContent = tube.adjust(
+          name,
+          tube.knobs()[name] + +step.dataset.step,
+        )
+      }
+      step.onclick = press
+      step.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && press(e)
+    }
+    // The in-game keys move the same knobs.
+    addEventListener('crtknobs', () => {
+      knob.value = shown.textContent = tube.knobs()[name]
+    })
+  }
+  tube.attach(
+    document.querySelector('#turbo'),
+    document.querySelector('#telemetry'),
+  )
+  const poster = new Image()
+  poster.src = new URL(asset('./plates/2.webp'), document.baseURI).href
+  const title = () =>
+    !draw &&
+    tube.still(poster, (g, w, h) => {
+      const shade = g.createLinearGradient(0, 0, w, 0)
+      shade.addColorStop(0, '#05141ff5')
+      shade.addColorStop(0.42, '#08162299')
+      shade.addColorStop(1, '#0000')
+      g.fillStyle = shade
+      g.fillRect(0, 0, w, h)
+    })
+  poster.decode().then(title, () => {})
+  addEventListener('resize', title)
+  if (!location.hostname || location.protocol !== 'http:')
+    $('#room').hidden = true
+  const count = () => $('#drivers').selectedIndex + 1
+  const stage = () => decode($('#code').value)
+  function preview() {
+    fields[1].hidden = count() === 1
+    const i = stage()
+    $('#preview').textContent =
+      i < 0
+        ? 'Niepoprawne hasło'
+        : `0${i + 1} / ${stages[i]} · ${model(i)} · ${gates[i]} bramek`
+  }
+  form.oninput = preview
+  preview()
+  let r,
+    draw,
+    audio,
+    ws,
+    offset = 0,
+    config,
+    start,
+    shown = '',
+    last = 0,
+    bank = 0
+  const held = new Set()
+  function action(a) {
+    if (ws) {
+      ws.send(JSON.stringify({ action: a }))
+      return
+    }
+    if (a === 'pause' && !r.done) {
+      r.paused = !r.paused
+      last = performance.now()
+    }
+    if (a === 'reset') {
+      r = race(start, config)
+      bank = 0
+      last = performance.now()
+    }
+    if (a === 'next') r = next(r)
+  }
+  onkeydown = (e) => {
+    if (!r || e.repeat) return
+    if (['F10', 'KeyP', 'Escape', 'Space', ...layouts[0]].includes(e.code))
+      e.preventDefault()
+    if (e.code === 'Escape') action('reset')
+    else if (['F10', 'KeyP'].includes(e.code)) action('pause')
+    else held.add(e.code)
+  }
+  onkeyup = (e) => held.delete(e.code)
+  onblur = () => {
+    held.clear()
+    if (r && !ws && !r.done) r.paused = true
+  }
+  function keys() {
+    let pads = []
+    try {
+      pads = navigator.getGamepads?.() || []
+    } catch {
+      /* Embedded browsers can disable Gamepad API. */
+    }
+    return config.map((_, j) => {
+      const pad = pads[j],
+        b = (n) => pad?.buttons[n]?.pressed
+      const game = [
+        b(12) || pad?.axes[1] < -0.4,
+        b(13) || pad?.axes[1] > 0.4,
+        b(14) || pad?.axes[0] < -0.4,
+        b(15) || pad?.axes[0] > 0.4,
+        b(0),
+      ]
+      return layouts[j].reduce(
+        (v, k, n) => v | ((held.has(k) || game[n]) << n),
+        0,
+      )
+    })
+  }
+  function show(title, description, label, a) {
+    panel.hidden = false
+    panel.innerHTML = `<small>MODERN TURBO CHALLENGE</small><h2>${title}</h2>${description}<button>${label}</button> <a href="?">Menu</a>`
+    $('button').onclick = () => (a ? action(a) : location.reload())
+  }
+  let hud = '',
+    hudFrame = 0,
+    hudScreen = ''
+  function frame(now) {
+    if (!r) return
+    const dt = Math.max(0, Math.min(1, (now - last) / 1000))
+    last = now
+    if (!ws) {
+      bank += dt
+      const input = keys()
+      while (bank >= 1 / 60) {
+        tick(r, input, 1 / 60)
+        bank -= 1 / 60
+      }
+    }
+    const local = r.players.slice(offset, offset + config.length)
+    const mode = r.paused ? 'pause' : r.done ? 'end' : 'drive'
+    const screen = mode + r.i
+    if (screen !== shown) {
+      if (mode !== 'drive') $('#telemetry').innerHTML = hud = ''
+      shown = screen
+      if (r.paused)
+        show('Pauza', '<p>F10 · Wznów　 Esc · Nowa próba</p>', 'Wznów', 'pause')
+      else if (r.done) {
+        const more = r.pass && r.i < 7
+        const results = r.players
+          .map((p) => {
+            const k = 'turbo-v1-' + start + '-' + p.id,
+              points = Math.floor(p.score)
+            let best = points
+            try {
+              best = Math.max(points, Number(localStorage.getItem(k)) || 0)
+              localStorage.setItem(k, best)
+            } catch {}
+            return `<p>G${p.id + 1} · ${p.end} ${p.finish ? '#' + rank(r, p) + ' · ' + p.finish.toFixed(2) + ' s' : ''}<br>${points} pkt · Rekord ${best}</p>`
+          })
+          .join('')
+        show(
+          more ? 'Awans grupy' : r.pass ? 'Seria ukończona' : 'Brak awansu',
+          results +
+            (more
+              ? `<p>${stages[r.i + 1]} · ${model(r.i + 1)} · Hasło <b>${codes[r.i + 1]}</b></p>`
+              : ''),
+          more ? 'Dalej →' : 'Powtórz',
+          more ? 'next' : 'reset',
+        )
+      } else panel.hidden = true
+    }
+    audio(r, local)
+    // The HUD is DOM: rebuild it at 30 Hz, and only when its text changed.
+    hudFrame ^= 1
+    if (mode === 'drive') draw(r, local)
+    if (mode === 'drive' && (hudFrame || shown !== hudScreen)) {
+      hudScreen = shown
+      const html = local
+        .map(
+          (
+            p,
+          ) => `<section style="height:${100 / local.length}%;--accent:${accent[r.i]}"><header>0${r.i + 1}　${stages[r.i]} · ${model(r.i)}<br>G${p.id + 1}　#${rank(r, p)}/${r.players.length}　${r.players
+            .filter((q) => q !== p)
+            .map(
+              (q) =>
+                'G' +
+                (q.id + 1) +
+                ' ' +
+                (q.z > p.z ? '+' : '') +
+                Math.round(q.z - p.z) +
+                ' m',
+            )
+            .join('　')}</header>
+ <strong class="${p.time < 5 ? 'low' : ''}" style="opacity:${p.time < 5 && Math.floor(r.t * 4) % 2 ? 0.55 : 1}">${p.time.toFixed(1)} s</strong>
+ <aside>${p.gate === gates[r.i] ? 'Meta' : 'Bramka ' + (p.gate + 1) + '/' + gates[r.i]} · ${Math.ceil((p.gate + 1) * 600 - p.z)} m<br>${Math.floor(p.score)} pkt</aside>
+ <footer><div class="tach"><i style="width:${Math.min(100, p.rpm / 80)}%"></i></div><b>${Math.round(p.v * 3.6)}</b> km/h　 <span>${p.config.manual ? 'M' : 'D'}${p.gear}</span><br>${p.rpm} obr/min　 F10 Ⅱ　 Esc ↻</footer>
+ ${r.t < 2.6 ? `<div class="card" style="opacity:${Math.min(1, r.t / 0.35, (2.6 - r.t) / 0.6).toFixed(2)};translate:${(Math.max(0, 0.35 - r.t) * -80 + Math.max(0, r.t - 2) * 60).toFixed(1)}% 0"><i>STAGE 0${r.i + 1}</i><span>${stages[r.i]}</span></div>` : ''}<mark>${p.end || (p.gateUntil > r.t ? 'Bramka +13 s' : p.until > r.t ? p.message : '')}</mark></section>`,
+        )
+        .join('')
+      if (html !== hud) $('#telemetry').innerHTML = hud = html
+    }
+    requestAnimationFrame(frame)
+  }
+  form.onsubmit = async (e) => {
+    e.preventDefault()
+    start = stage()
+    if (start < 0) return
+    const room = $('#room').value
+    config = Array.from(fields)
+      .slice(0, count())
+      .map((f) => ({
+        manual: !!f.children[1].selectedIndex,
+        button: !!f.children[2].selectedIndex,
+      }))
+    try {
+      audio = sound()
+      form
+        .querySelectorAll('button, input, select')
+        .forEach((el) => (el.disabled = true))
+      const report = (msg) => {
+        $('#preview').textContent = msg
+      }
+      $('button').textContent = 'Ładowanie…'
+      report('Przygotowywanie toru…')
+      draw = await renderer($('canvas'), config, start, report, tube)
+    } catch (err) {
+      console.error(err)
+      show('Błąd ładowania', '<p id="preview"></p>', 'Ponów')
+      $('#preview').textContent = err.message
+      return
+    }
+    function begin() {
+      last = performance.now()
+      requestAnimationFrame(frame)
+    }
+    if (!room) {
+      r = race(start, config)
+      begin()
+      return
+    }
+    show('Pokój LAN', '<p>Oczekiwanie na drugie stanowisko…</p>', 'Anuluj')
+    ws = new WebSocket('ws://' + location.hostname + ':8787/' + room)
+    let timer
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ config, i: start }))
+      timer = setInterval(() => ws.send(JSON.stringify({ keys: keys() })), 33)
+    }
+    ws.onmessage = (e) => {
+      const first = !r
+      ;({ r, offset } = JSON.parse(e.data))
+      if (first) {
+        start = r.i
+        begin()
+      }
+    }
+    ws.onclose = () => {
+      clearInterval(timer)
+      if (r) audio({ done: true }, [])
+      r = null
+      show(
+        'Brak połączenia',
+        '<p>Sprawdź serwer i nazwę pokoju. Sesja została zamknięta.</p>',
+        'Wróć',
+      )
+    }
+  }
+}

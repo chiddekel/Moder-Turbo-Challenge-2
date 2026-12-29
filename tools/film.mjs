@@ -18,7 +18,7 @@ assert(['boards','test','render'].includes(mode))
 const pick=process.argv.slice(3)
 const work=pick.length?shots.filter(c=>pick.includes(c.name)):shots
 assert(work.length>0&&(!pick.length||work.length===pick.length))
-const file=env.CANDIDATE?'temp/candidate/Strada.html':'play/Strada.html'
+const file=env.CANDIDATE?'temp/candidate/ModernTurboChallenge.html':'play/ModernTurboChallenge.html'
 const run=env.REEL||(ensemble?'ensemble-':'')+mode
 assert(/^[a-zA-Z0-9_-]+$/.test(run))
 const folder='temp/film/'+run
@@ -43,7 +43,7 @@ const cap=()=>assert(os.freemem()>8*2**30,'Free memory below the capture reserve
 cap()
 let next=-1,writer=null,base,open,encoderError
 const id=randomBytes(24).toString('hex')
-const location='/'+id+'/Strada.html'
+const location='/'+id+'/ModernTurboChallenge.html'
 const post='/'+id+'/frame'
 const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store')

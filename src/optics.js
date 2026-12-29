@@ -293,7 +293,67 @@ const final=/*glsl*/`
     c+=.0073*(noise(gl_FragCoord.xy)-.5);
     return c;
   }
-  void main(){gl_FragColor=vec4(develop(uv0),1.);}
+  uniform float turboStage,turboDither;
+  // 4x4 ordered dither as used for 15-bit console frame buffers.
+  float bayer2(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
+  float bayer4(vec2 a){return bayer2(.5*a)*.25+bayer2(a);}
+  void main(){
+    vec3 rgb=develop(uv0);
+    if(turboStage>=0.){
+      float z=texture2D(zBuffer,uv0).r;
+      float metres=.222/max(.00001,1.-z);
+      float farField=smoothstep(8.,95.,metres);
+      // Arcade-era punch: rich saturation, a per-stage sky/shadow split and a
+      // soft vignette, applied after Strada's own exposure and tone curve.
+      int s=int(turboStage+.5);
+      vec3 shadowTint=s==1?vec3(.55,.62,1.):s==2?vec3(.86,.9,.94):s==3?vec3(.8,.9,1.08):s==4?vec3(1.08,.86,.66):s==5?vec3(.9,.95,1.05):s==6?vec3(.82,1.,.86):s==7?vec3(.74,.8,.98):vec3(.92,1.02,.9);
+      vec3 lightTint=s==1?vec3(1.,.9,.72):s==2?vec3(1.,1.,1.):s==3?vec3(1.,1.02,1.06):s==4?vec3(1.12,.98,.8):s==5?vec3(1.05,1.02,.96):s==6?vec3(1.02,1.04,.92):s==7?vec3(.95,.98,1.05):vec3(1.06,1.03,.9);
+      float y=lum(rgb);
+      rgb=mix(vec3(y),rgb,s==2?1.:s==7?1.05:1.24);
+      rgb*=mix(shadowTint,lightTint,smoothstep(.08,.62,y));
+      vec2 q=uv0-.5;
+      rgb*=1.-.34*smoothstep(.3,.78,length(q*vec2(1.25,1.)));
+      if(s==1){
+        float beam=1.-smoothstep(.06,.38,length((uv0-vec2(.5,.41))*vec2(1.4,1.)));
+        vec3 dark=rgb*vec3(.16,.23,.39);
+        rgb=mix(dark,rgb,max(beam*(1.-farField),1.-smoothstep(6.,13.,metres)));
+      }else if(s==2){
+        rgb=mix(rgb,vec3(.79,.826,.85),1.-exp(-.034*max(0.,metres-6.)));
+      }else if(s==3){
+        vec3 frost=vec3(.74,.82,.9)+.21*lum(rgb);
+        rgb=mix(rgb,frost,smoothstep(9.,40.,metres)*(.22+.4*farField));
+        for(int i=1;i<=3;i++){
+          float scale=float(i)*15.;
+          vec2 pos=uv0*vec2(aspect,1.)*scale+elapsed*vec2(1.3,3.+float(i));
+          float seed=noise(floor(pos));
+          float flake=length(fract(pos)-vec2(.2+.6*seed,.2+.6*fract(seed*17.)));
+          rgb+=vec3(.85)*(1.-smoothstep(.008,.05+.02*float(i),flake))*step(.66,seed);
+        }
+      }else if(s==4){
+        float vegetation=smoothstep(-.05,.08,rgb.g-rgb.b)*smoothstep(5.,15.,metres);
+        rgb=mix(rgb,lum(rgb)*vec3(1.36,1.04,.7),.67*vegetation);
+        rgb=mix(rgb,vec3(1.,.72,.42)*(.55+.5*lum(rgb)),.35*farField);
+        // Heat shimmer over the far tarmac.
+        rgb+=.012*sin(uv0.x*260.+elapsed*9.)*farField*(1.-smoothstep(.3,.5,uv0.y));
+      }else if(s==6){
+        rgb=mix(rgb,vec3(.5,.6,.46)*(.6+.5*lum(rgb)),(1.-exp(-.02*max(0.,metres-10.)))*.7);
+      }else if(s==7){
+        rgb*=vec3(.7,.78,.92);
+        rgb+=vec3(.6,.68,.82)*farField*(1.-smoothstep(.0,.17,mod(elapsed,8.)));
+      }
+    }
+    if(turboDither>0.&&turboStage>=0.){
+      // Console-era draw distance: geometry dissolves into flat stage haze.
+      int k=int(turboStage+.5);
+      vec3 haze=k==1?vec3(.03,.04,.09):k==2?vec3(.7,.73,.75):k==3?vec3(.72,.78,.86):k==4?vec3(.86,.6,.34):k==5?vec3(.55,.66,.8):k==6?vec3(.4,.48,.36):k==7?vec3(.2,.23,.3):vec3(.5,.66,.78);
+      float reach=k==2?55.:k==1?70.:k==7?90.:130.;
+      float z2=texture2D(zBuffer,uv0).r;
+      float m2=.222/max(.00001,1.-z2);
+      rgb=mix(rgb,haze,smoothstep(reach*.45,reach,m2));
+      rgb=floor(clamp(rgb,0.,1.)*31.+bayer4(gl_FragCoord.xy))/31.;
+    }
+    gl_FragColor=vec4(rgb,1.);
+  }
 `
 
 function surface(){
@@ -315,7 +375,7 @@ export class Optics{
     this.valid=false
     this.cycle=0
     const unit=value=>({value})
-    this.u={mainColor:unit(target.texture),zBuffer:unit(target.depthTexture),accumulated:unit(this.previous.texture),
+    this.u={turboStage:unit(-1),turboDither:unit(0),mainColor:unit(target.texture),zBuffer:unit(target.depthTexture),accumulated:unit(this.previous.texture),
       px:unit(new V2()),displayPixel:unit(new V2()),jitter:unit(new T.Vector4(0,0,0,0)),smallPixel:unit(new V2()),worldFlow:unit(new M()),bodyFlow:unit(new M()),skyFlow:unit(new M()),
       localAir:unit(this.localAir.texture),previousAir:unit(this.previousAir.texture),airPixel:unit(new V2()),
       clipNear:unit(.2),clipFar:unit(6600),viewExtent:unit(new V2()),lightView:unit(new V3()),viewToLight:unit(new M()),

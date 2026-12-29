@@ -315,7 +315,9 @@ export class Renderer {
     this.index=c
     this.landscape.warm(c)
     const {road,rear}=this.view
-    for(const [k,g] of this.chunks)if(k<c-rear||k>c+road){
+    // Keep the other split-screen corridor resident across camera switches.
+    const other=this.secondaryIndex??c
+    for(const [k,g] of this.chunks)if((k<c-rear||k>c+road)&&(k<other-rear||k>other+road)){
       this.chunks.delete(k);release(g)
     }
     for(let i=c-rear;i<=c+road;i++)if(!this.chunks.has(i)){
@@ -325,7 +327,7 @@ export class Renderer {
       g.updateMatrixWorld(true)
       g.traverse(node=>{node.matrixAutoUpdate=false;node.matrixWorldAutoUpdate=false})
     }
-    this.bands.sync(this.chunks,c,road)
+    this.bands.sync(this.chunks,c,road,other)
   }
   visible(d,back,ahead){
     for(const [i,g] of this.chunks){
@@ -352,7 +354,7 @@ export class Renderer {
   updateCar(s,shutter=false){
     const {d,l,vel}=s
     const a=heading(d)+(s.yaw||0)
-    this.car.position.copy(roadPoint(d,l,-.00117*l*l+.009))
+    this.car.position.copy(roadPoint(d,l,-.00117*l*l+.009+(s.jumpHeight||0)))
     this.car.rotation.set(Math.atan(grade(d)),-a,Math.atan(bank(d)),'YXZ')
     const brake=s.brakeLight??s.brake??0,light=Math.max(this.u.under.value,s.lamps||0,this.u.dusk.value*.62,this.u.rainCloud.value*.895)
     this.car.pose(s.rearWheel??s.wheel??0,s.steer||0,s.pitch||0,s.roll||0,s.heave||0,brake,light,s.reverseLight,s.frontWheel,s.ride,shutter?s:null)
@@ -420,7 +422,7 @@ export class Renderer {
         cars.set(t,car)
       }
       const a=heading(t.d)+(t.sign<0?Math.PI:0)+t.yaw
-      roadPoint(t.d,t.l,-.00117*t.l*t.l+.009,car.position)
+      roadPoint(t.d,t.l,-.00117*t.l*t.l+.009+(t.jumpHeight||0),car.position)
       car.rotation.set(Math.atan(grade(t.d))*t.sign,-a,Math.atan(bank(t.d))*t.sign,'YXZ')
       if(!car.data.lite){
         car.params.playerPos.value.copy(car.position)

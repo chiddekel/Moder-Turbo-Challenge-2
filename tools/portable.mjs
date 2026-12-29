@@ -3,6 +3,7 @@
 import {mkdir,readFile,open,readdir,rename} from 'node:fs/promises'
 import {gzipSync} from 'node:zlib'
 import {extname} from 'node:path'
+import {build} from 'esbuild'
 
 const folder=process.env.CANDIDATE?'temp/candidate':'play'
 await mkdir(folder,{recursive:true})
@@ -17,6 +18,9 @@ const poster='data:image/webp;base64,'+(await readFile('dist/plates/2.webp')).to
 const initial=html.replace(/src="\.?\/plates\/2\.webp"/,'src="'+poster+'"').replace(/<script[^<>]*src="\.\/assets\/[^"]+?\.js"><\/script>/,'')
   .replace(/<link[^<>]*href="\.\/assets\/[^"]+?\.css">/,()=>'<style>'+css+'</style>')
   .replace('</body>','').replace('</html>','').trimEnd()
+// The CRT tube starts on the loading screen, before the packed game is
+// decoded, so it runs as a small classic script ahead of the payload.
+const tubeScript=(await build({entryPoints:['src/turbo/crt-boot.js'],bundle:true,format:'iife',minify:true,write:false})).outputFiles[0].text
 const kinds={'.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg','.js':'text/javascript'}
 const order=[]
 for(const dir of ['plates','models','surface','sound']){
@@ -26,10 +30,10 @@ for(const dir of ['plates','models','surface','sound']){
   }
 }
 order.push(modulePath)
-const temporary=folder+'/Strada.partial'
+const temporary=folder+'/ModernTurboChallenge.partial'
 const handle=await open(temporary,'w')
 try{
-  await handle.writeFile(initial+'\n<!-- Three.js\n'+licence+'\n-->\n')
+  await handle.writeFile(initial+'\n<script>'+tubeScript.replace(/<\/script/gi,'<\\/script')+'</script>\n<!-- Three.js\n'+licence+'\n-->\n')
   for(const name of order){
     const type=kinds[extname(name)]||'application/octet-stream'
     let contents=await readFile('dist/'+name)
@@ -42,7 +46,7 @@ try{
   await handle.writeFile('<script>\n('+boot.toString()+')()\n</script>\n</body>\n</html>\n')
   console.log('Bundled',order.length,'files in',((await handle.stat()).size/1048576).toFixed(2),'MiB')
 }finally{await handle.close()}
-await rename(temporary,folder+'/Strada.html')
+await rename(temporary,folder+'/ModernTurboChallenge.html')
 
 async function boot(){
   const files=window.__stradaFiles=Object.create(null)

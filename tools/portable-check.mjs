@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import {asset} from '../src/asset.js'
 
 const digest=x=>createHash('sha256').update(x).digest('hex')
-const file=process.env.CANDIDATE?'temp/candidate/Strada.html':'play/Strada.html'
+const file=process.env.CANDIDATE?'temp/candidate/ModernTurboChallenge.html':'play/ModernTurboChallenge.html'
 const html=await readFile(file,'utf8')
 const metadata=await stat(file)
 const scan=/<script type="application\/octet-stream" data-file="([^"]+)" data-type="([^"]+)"( data-gzip)?>/g

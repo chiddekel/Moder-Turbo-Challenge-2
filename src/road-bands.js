@@ -106,10 +106,13 @@ export class RoadBands {
   }
   // Release whole blocks at chunk boundaries. A jump or quality change may
   // keep a station number while replacing the geometry it refers to.
-  sync(chunks,index,reach){
+  // other: the second split-screen corridor, whose blocks stay resident.
+  sync(chunks,index,reach,other=index){
     const first=Math.floor((index-2)/width)*width,last=index+reach-width+1
+    const near=start=>(start>=first&&start<=last)||
+      (start>=Math.floor((other-2)/width)*width&&start<=other+reach-width+1)
     for(const [start,block] of this.blocks){
-      if(start>=first&&start<=last&&block.rows.every((row,k)=>chunks.get(start+k)===row))continue
+      if(near(start)&&block.rows.every((row,k)=>chunks.get(start+k)===row))continue
       this.blocks.delete(start)
       for(const {strip} of block.bands){
         strip.removeFromParent()
